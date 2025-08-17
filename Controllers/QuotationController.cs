@@ -199,14 +199,39 @@ namespace QuotationSystem.Controllers
         }
 
         [HttpPost]
-        public IActionResult UpdateStatus(int quotationId, string actionType)
+        [ValidateAntiForgeryToken] // Add this for security
+        public async Task<IActionResult> UpdateStatus(int quotationId, string actionType)
         {
-            var quotation = _context.Quotations.Find(quotationId);
-            if (quotation != null && quotation.Status == "Pending")
+            try
             {
+                var quotation = await _context.Quotations.FindAsync(quotationId);
+
+                if (quotation == null)
+                {
+                    TempData["ErrorMessage"] = "Quotation not found.";
+                    return RedirectToAction("Review");
+                }
+
+                if (quotation.Status != "Pending")
+                {
+                    TempData["ErrorMessage"] = "This quotation has already been processed.";
+                    return RedirectToAction("Review");
+                }
+
+                // Update status
                 quotation.Status = actionType == "Approve" ? "Approved" : "Declined";
-                _context.SaveChanges();
+
+                await _context.SaveChangesAsync();
+
+                // Add success message
+                TempData["SuccessMessage"] = $"Quotation has been {quotation.Status.ToLower()} successfully.";
             }
+            catch (Exception ex)
+            {
+                // Log the error (you should implement proper logging)
+                TempData["ErrorMessage"] = "An error occurred while updating the quotation status.";
+            }
+
             return RedirectToAction("Review");
         }
     }
