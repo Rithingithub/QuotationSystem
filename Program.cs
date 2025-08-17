@@ -12,6 +12,8 @@ builder.Services.AddSingleton(typeof(IConverter), new SynchronizedConverter(new 
 
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
+builder.Services.AddScoped<IConverter, SynchronizedConverter>(provider =>
+    new SynchronizedConverter(new PdfTools()));
 
 
 var app = builder.Build();
