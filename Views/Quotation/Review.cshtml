@@ -9,10 +9,10 @@
 <div class="d-flex justify-content-between align-items-center mb-4">
     <h2><i class="fas fa-clipboard-check me-2"></i>Review Quotations</h2>
     <div>
-        <a href="@Url.Action("Approved")" class="btn btn-success me-2">
+        <a href="@Url.Action("Approved", "Quotation")" class="btn btn-success me-2">
             <i class="fas fa-check-circle me-1"></i>View Approved (@approvedCount)
         </a>
-        <a href="@Url.Action("List")" class="btn btn-outline-primary">
+        <a href="@Url.Action("List", "Quotation")" class="btn btn-outline-primary">
             <i class="fas fa-list me-1"></i>All Quotations
         </a>
     </div>
@@ -215,7 +215,7 @@ else
                     </div>
                     <div class="col-md-6 text-end">
                         <!-- Action Buttons -->
-                        <form method="post" asp-action="UpdateStatus" class="d-inline me-2">
+                        <form method="post" asp-action="UpdateStatus" asp-controller="Quotation" class="d-inline me-2">
                             <input type="hidden" name="quotationId" value="@quotation.QuotationId" />
                             <button name="actionType" value="Approve" class="btn btn-success btn-sm me-1 action-btn"
                                     onclick="return confirm('Are you sure you want to approve this quotation?')">
@@ -234,12 +234,12 @@ else
                             </button>
                             <ul class="dropdown-menu">
                                 <li>
-                                    <a class="dropdown-item" href="@Url.Action("DownloadQuotationHtmlPdfWithBase64", new { quotationId = quotation.QuotationId })">
+                                    <a class="dropdown-item" href="@Url.Action("DownloadQuotationHtmlPdfWithBase64", "Report", new { quotationId = quotation.QuotationId })">
                                         <i class="fas fa-file-pdf me-2 text-danger"></i>HTML to PDF (Recommended)
                                     </a>
                                 </li>
                                 <li>
-                                    <a class="dropdown-item" href="@Url.Action("DownloadQuotationPdf", new { quotationId = quotation.QuotationId })">
+                                    <a class="dropdown-item" href="@Url.Action("DownloadQuotationPdf", "Report", new { quotationId = quotation.QuotationId })">
                                         <i class="fas fa-file-alt me-2 text-primary"></i>Report Builder PDF
                                     </a>
                                 </li>
@@ -252,80 +252,9 @@ else
     }
 }
 
-<style>
-    .pulse-animation {
-        animation: pulse 2s infinite;
-    }
-
-    @* @keyframes pulse {
-        0%
-
-    {
-        box-shadow: 0 0 0 0 rgba(255, 193, 7, 0.7);
-    }
-
-    70% {
-        box-shadow: 0 0 0 10px rgba(255, 193, 7, 0);
-    }
-
-    100% {
-        box-shadow: 0 0 0 0 rgba(255, 193, 7, 0);
-    }
-
-    } *@
-
-    .card {
-        transition: all 0.3s ease;
-    }
-
-        .card:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 8px 25px rgba(0,0,0,0.15) !important;
-        }
-
-    .action-btn {
-        transition: all 0.2s ease;
-        min-width: 90px;
-    }
-
-        .action-btn:hover {
-            transform: translateY(-1px);
-        }
-
-    .contact-info {
-        padding: 8px 12px;
-        background: #f8f9fa;
-        border-radius: 6px;
-        margin-bottom: 8px;
-    }
-
-    .table th {
-        border-top: none;
-        font-weight: 600;
-        font-size: 0.9rem;
-    }
-
-    .badge {
-        font-size: 0.75em;
-    }
-
-    .accordion-button:not(.collapsed) {
-        background-color: #e3f2fd;
-        color: #1976d2;
-    }
-
-    .dropdown-item:hover {
-        background-color: #f8f9fa;
-    }
-
-    .card-footer {
-        border-top: 1px solid #dee2e6;
-    }
-</style>
-
 @section Scripts {
     <script>
-        $(document).ready(function() {
+                $(document).ready(function() {
             // Add smooth scrolling to newly approved/declined items
             $('.action-btn').on('click', function() {
                 $(this).prop('disabled', true);
@@ -341,4 +270,8 @@ else
             $('[data-bs-toggle="tooltip"]').tooltip();
         });
     </script>
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/review.css" />
 }

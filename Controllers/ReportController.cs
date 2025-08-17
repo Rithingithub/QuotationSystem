@@ -1,0 +1,240 @@
+﻿using Microsoft.AspNetCore.Mvc;
+using Microsoft.Data.SqlClient;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Reporting.NETCore;
+using QuotationSystem.Models;
+using QuotationSystem;
+using System.Data;
+using DinkToPdf;
+using DinkToPdf.Contracts;
+using Microsoft.AspNetCore.Mvc.ViewEngines;
+using Microsoft.AspNetCore.Mvc.ViewFeatures;
+using Microsoft.AspNetCore.Mvc.Rendering;
+using System.Text;
+
+namespace QuotationSystem.Controllers
+{
+    public class ReportController : Controller
+    {
+        private readonly AppDbContext _context;
+        private readonly IWebHostEnvironment _webHostEnvironment;
+        private readonly IConverter _converter;
+        private readonly string _ssrsServerUrl = "http://your-ssrs-server/ReportServer";
+        private readonly string _reportPath = "/Reports/QuotationReport";
+
+        public ReportController(AppDbContext context, IWebHostEnvironment webHostEnvironment, IConverter converter)
+        {
+            _context = context;
+            _webHostEnvironment = webHostEnvironment;
+            _converter = converter;
+            Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
+        }
+
+        [HttpGet]
+        public IActionResult DownloadQuotationPdf(int quotationId)
+        {
+            var role = HttpContext.Session.GetString("UserRole");
+            if (role != "Admin") return RedirectToAction("Login", "Account");
+
+            // Fetch quotation data with custom pricing
+            var quotation = _context.Quotations
+                .Where(q => q.QuotationId == quotationId)
+                .Include(q => q.User)
+                .Include(q => q.QuotationCourses)
+                    .ThenInclude(qc => qc.CourseOption)
+                        .ThenInclude(co => co.Course)
+                .Include(q => q.QuotationCourses)
+                    .ThenInclude(qc => qc.CourseOption)
+                        .ThenInclude(co => co.CourseType)
+                .Include(q => q.QuotationCourses)
+                    .ThenInclude(qc => qc.QuotationCoursePrice)
+                .FirstOrDefault();
+
+            if (quotation == null)
+            {
+                return NotFound("Quotation not found.");
+            }
+
+            // Create DataTable for report
+            DataTable dt = new DataTable("QuotationData");
+            dt.Columns.Add("QuotationId", typeof(int));
+            dt.Columns.Add("CompanyName", typeof(string));
+            dt.Columns.Add("ContactDetails", typeof(string));
+            dt.Columns.Add("Email", typeof(string));
+            dt.Columns.Add("Status", typeof(string));
+            dt.Columns.Add("CreatedAt", typeof(DateTime));
+            dt.Columns.Add("UserName", typeof(string));
+            dt.Columns.Add("CourseName", typeof(string));
+            dt.Columns.Add("VehicleType", typeof(string));
+            dt.Columns.Add("CourseTypeName", typeof(string));
+            dt.Columns.Add("FullCoursePrice", typeof(decimal));
+            dt.Columns.Add("HalfCoursePrice", typeof(decimal));
+            dt.Columns.Add("IsCustomPrice", typeof(bool));
+
+            foreach (var qc in quotation.QuotationCourses)
+            {
+                var fullPrice = qc.QuotationCoursePrice?.FullCoursePrice ?? qc.CourseOption.FullCoursePrice;
+                var halfPrice = qc.QuotationCoursePrice?.HalfCoursePrice ?? qc.CourseOption.HalfCoursePrice;
+                var isCustom = qc.QuotationCoursePrice?.IsCustomPrice ?? false;
+
+                dt.Rows.Add(
+                    quotation.QuotationId,
+                    quotation.CompanyName,
+                    quotation.ContactDetails,
+                    quotation.Email,
+                    quotation.Status,
+                    quotation.CreatedAt,
+                    quotation.User?.Name,
+                    qc.CourseOption.Course.CourseName,
+                    qc.CourseOption.Course.VehicleType,
+                    qc.CourseOption.CourseType.TypeName,
+                    fullPrice,
+                    halfPrice,
+                    isCustom
+                );
+            }
+
+            // Render report using AspNetCore.Reporting
+            var report = new LocalReport();
+            report.ReportPath = Path.Combine(_webHostEnvironment.WebRootPath, "Reports", "QuotationReport.rdl");
+
+            report.DataSources.Add(new ReportDataSource("QuotationData", dt));
+
+            // Set report parameter
+            var parameters = new List<ReportParameter>
+            {
+                new ReportParameter("QuotationId", quotationId.ToString())
+            };
+            report.SetParameters(parameters);
+
+            // Render as PDF
+            string mimeType, encoding, extension;
+            string[] streams;
+            Warning[] warnings;
+            byte[] pdfBytes = report.Render("PDF", null, out mimeType, out encoding, out extension, out streams, out warnings);
+
+            return File(pdfBytes, "application/pdf", $"Quotation_{quotationId}.pdf");
+        }
+
+        [HttpGet]
+        public async Task<IActionResult> DownloadQuotationHtmlPdfWithBase64(int quotationId)
+        {
+            var role = HttpContext.Session.GetString("UserRole");
+            if (role != "Admin") return RedirectToAction("Login", "Account");
+
+            // Fetch quotation data
+            var quotation = await _context.Quotations
+                .Where(q => q.QuotationId == quotationId)
+                .Include(q => q.User)
+                .Include(q => q.QuotationCourses)
+                    .ThenInclude(qc => qc.CourseOption)
+                        .ThenInclude(co => co.Course)
+                .Include(q => q.QuotationCourses)
+                    .ThenInclude(qc => qc.CourseOption)
+                        .ThenInclude(co => co.CourseType)
+                .Include(q => q.QuotationCourses)
+                    .ThenInclude(qc => qc.QuotationCoursePrice)
+                .FirstOrDefaultAsync();
+
+            if (quotation == null)
+            {
+                return NotFound("Quotation not found.");
+            }
+
+            // Prepare Base64 images
+            var logoPath = Path.Combine(_webHostEnvironment.WebRootPath, "images", "logo.png");
+            string logoBase64 = "";
+            if (System.IO.File.Exists(logoPath))
+            {
+                var logoBytes = await System.IO.File.ReadAllBytesAsync(logoPath);
+                logoBase64 = Convert.ToBase64String(logoBytes);
+            }
+
+            var vehicleImages = new Dictionary<string, string>();
+            var vehicleImageFiles = Directory.GetFiles(Path.Combine(_webHostEnvironment.WebRootPath, "images", "vehicles"));
+            foreach (var file in vehicleImageFiles)
+            {
+                var bytes = await System.IO.File.ReadAllBytesAsync(file);
+                vehicleImages[Path.GetFileName(file)] = Convert.ToBase64String(bytes);
+            }
+
+            // Pass Base64 data to the view
+            ViewData["LogoBase64"] = logoBase64;
+            ViewData["VehicleImages"] = vehicleImages;
+
+            var htmlContent = await RenderViewToStringAsync("QuotationPdfTemplate", quotation);
+
+            var doc = new HtmlToPdfDocument()
+            {
+                GlobalSettings = {
+                    ColorMode = ColorMode.Color,
+                    Orientation = Orientation.Portrait,
+                    PaperSize = PaperKind.A4,
+                    Margins = new MarginSettings { Top = 10, Bottom = 10, Left = 10, Right = 10 },
+                    DocumentTitle = $"Quotation {quotationId}"
+                },
+                Objects = {
+                    new ObjectSettings() {
+                        PagesCount = true,
+                        HtmlContent = htmlContent,
+                        WebSettings = { DefaultEncoding = "utf-8", LoadImages = true }
+                    }
+                }
+            };
+
+            byte[] pdf = _converter.Convert(doc);
+            return File(pdf, "application/pdf", $"Quotation_{quotationId}_Base64.pdf");
+        }
+        private async Task<string> RenderViewToStringAsync(string viewName, object model)
+        {
+            ViewData.Model = model;
+            using (var writer = new StringWriter())
+            {
+                var viewEngine = HttpContext.RequestServices.GetRequiredService<ICompositeViewEngine>();
+
+                // Create a temporary controller context for the Quotation controller
+                var quotationControllerContext = new ControllerContext()
+                {
+                    HttpContext = ControllerContext.HttpContext,
+                    RouteData = ControllerContext.RouteData,
+                    ActionDescriptor = ControllerContext.ActionDescriptor
+                };
+
+                // Override the controller name to look in Quotation views
+                quotationControllerContext.RouteData.Values["controller"] = "Quotation";
+
+                ViewEngineResult viewResult;
+
+                if (viewName.StartsWith("~/"))
+                {
+                    // Full path provided
+                    viewResult = viewEngine.GetView("", viewName, false);
+                }
+                else
+                {
+                    // Use the modified controller context to find the view in Quotation folder
+                    viewResult = viewEngine.FindView(quotationControllerContext, viewName, false);
+                }
+
+                if (!viewResult.Success)
+                {
+                    var searchedLocations = viewResult.SearchedLocations != null ?
+                        string.Join(", ", viewResult.SearchedLocations) : "No locations searched";
+                    throw new FileNotFoundException($"Unable to find view '{viewName}'. Searched locations: {searchedLocations}");
+                }
+
+                var viewContext = new ViewContext(
+                    ControllerContext,
+                    viewResult.View,
+                    ViewData,
+                    TempData,
+                    writer,
+                    new HtmlHelperOptions()
+                );
+
+                await viewResult.View.RenderAsync(viewContext);
+                return writer.GetStringBuilder().ToString();
+            }
+        }
+    }
+}
