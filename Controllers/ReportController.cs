@@ -15,8 +15,7 @@ using System.Text;
 
 namespace QuotationSystem.Controllers
 {
-    [Authorize]
-    public class ReportController : Controller
+    public class ReportController : BaseController
     {
         private readonly AppDbContext _context;
         private readonly IWebHostEnvironment _webHostEnvironment;
@@ -24,7 +23,7 @@ namespace QuotationSystem.Controllers
         private readonly string _ssrsServerUrl = "http://your-ssrs-server/ReportServer";
         private readonly string _reportPath = "/Reports/QuotationReport";
 
-        public ReportController(AppDbContext context, IWebHostEnvironment webHostEnvironment, IConverter converter)
+        public ReportController(AppDbContext context, IWebHostEnvironment webHostEnvironment, IConverter converter) : base(context)
         {
             _context = context;
             _webHostEnvironment = webHostEnvironment;
@@ -35,8 +34,8 @@ namespace QuotationSystem.Controllers
         [HttpGet]
         public IActionResult DownloadQuotationPdf(int quotationId)
         {
-            var role = HttpContext.Session.GetString("UserRole");
-            if (role != "Admin") return RedirectToAction("Login", "Account");
+            var userRole = GetCurrentUserRole();
+            if (userRole != "Admin") return RedirectToAction("Login", "Account");
 
             // Fetch quotation data with custom pricing
             var quotation = _context.Quotations
@@ -121,8 +120,8 @@ namespace QuotationSystem.Controllers
         [HttpGet]
         public async Task<IActionResult> DownloadQuotationHtmlPdfWithBase64(int quotationId)
         {
-            var role = HttpContext.Session.GetString("UserRole");
-            if (role != "Admin") return RedirectToAction("Login", "Account");
+            var userRole = GetCurrentUserRole();
+            if (userRole != "Admin") return RedirectToAction("Login", "Account");
 
             // Fetch quotation data
             var quotation = await _context.Quotations
