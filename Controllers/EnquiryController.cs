@@ -1,9 +1,11 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using QuotationSystem.Models;
 
 namespace QuotationSystem.Controllers
 {
+    [Authorize]
     public class EnquiryController : Controller
     {
         private readonly AppDbContext _context;

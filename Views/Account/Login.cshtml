@@ -36,7 +36,7 @@
             left: 0;
             right: 0;
             height: 4px;
-            background: linear-gradient(135deg, #ff6b35 0%, #f7931e 100%);
+            /* background: linear-gradient(135deg, #ff6b35 0%, #f7931e 100%); */
         }
 
     .login-header {
@@ -381,7 +381,7 @@
                     <label for="email" class="form-label">Email Address</label>
                     <input type="email" name="email" id="email" class="form-control" required
                            placeholder="Enter your email address" autocomplete="email" />
-                    <div class="invalid-feedback">Please provide a valid email address.</div>
+                    @* <div class="invalid-feedback">Please provide a valid email address.</div> *@
                 </div>
 
                 <div class="form-group">
@@ -393,7 +393,7 @@
                             <i class="fas fa-eye" id="passwordIcon"></i>
                         </button>
                     </div>
-                    <div class="invalid-feedback">Please provide your password.</div>
+                    @* <div class="invalid-feedback">Please provide your password.</div> *@
                 </div>
 
                 @if (ViewBag.Error != null)

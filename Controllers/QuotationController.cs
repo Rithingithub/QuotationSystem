@@ -1,15 +1,16 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
-using QuotationSystem.Models;
 using QuotationSystem;
+using QuotationSystem.Models;
 
 namespace QuotationSystem.Controllers
 {
-    public class QuotationController : Controller
+    public class QuotationController : BaseController
     {
         private readonly AppDbContext _context;
 
-        public QuotationController(AppDbContext context)
+        public QuotationController(AppDbContext context): base(context)
         {
             _context = context;
         }
@@ -17,7 +18,7 @@ namespace QuotationSystem.Controllers
         [HttpGet]
         public IActionResult Create()
         {
-            var userId = HttpContext.Session.GetInt32("UserId");
+            var userId = GetCurrentUser();
             if (userId == null)
             {
                 return RedirectToAction("Login", "Account");
@@ -33,7 +34,7 @@ namespace QuotationSystem.Controllers
         [HttpPost]
         public async Task<IActionResult> Create(Quotation quotation, List<SelectedOptionInput> selectedOptions)
         {
-            var userId = HttpContext.Session.GetInt32("UserId");
+            var userId = GetCurrentUser();
             if (userId == null)
                 return RedirectToAction("Login", "Account");
 
@@ -77,7 +78,7 @@ namespace QuotationSystem.Controllers
                 return View(quotation);
             }
 
-            quotation.UserId = userId.Value;
+            quotation.UserId = userId.UserId;
             quotation.Status = "Pending";
             quotation.QuotationCourses = new List<QuotationCourse>();
             quotation.Enquiries = new List<Enquiry>();
@@ -119,14 +120,14 @@ namespace QuotationSystem.Controllers
 
         public IActionResult List()
         {
-            var userId = HttpContext.Session.GetInt32("UserId");
+            var userId = GetCurrentUser();
             if (userId == null)
             {
                 return RedirectToAction("Login", "Account");
             }
 
             var quotations = _context.Quotations
-                .Where(q => q.UserId == userId)
+                .Where(q => q.UserId == userId.UserId)
                 .Include(q => q.QuotationCourses)
                     .ThenInclude(qc => qc.CourseOption)
                         .ThenInclude(co => co.Course)
@@ -143,8 +144,8 @@ namespace QuotationSystem.Controllers
 
         public IActionResult Review()
         {
-            var role = HttpContext.Session.GetString("UserRole");
-            if (role != "Admin") return RedirectToAction("Login", "Account");
+            var userRole = GetCurrentUserRole();
+            if (userRole != "Admin") return RedirectToAction("Login", "Account");
 
             var pendingQuotations = _context.Quotations
                 .Where(q => q.Status == "Pending")
@@ -170,8 +171,8 @@ namespace QuotationSystem.Controllers
         [HttpGet]
         public IActionResult Approved(string searchTerm)
         {
-            var role = HttpContext.Session.GetString("UserRole");
-            if (role != "Admin") return RedirectToAction("Login", "Account");
+            var userRole = GetCurrentUserRole();
+            if (userRole != "Admin") return RedirectToAction("Login", "Account");
 
             var approvedQuotations = _context.Quotations
                 .Where(q => q.Status == "Approved")
