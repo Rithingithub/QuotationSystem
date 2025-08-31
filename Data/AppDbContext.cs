@@ -14,6 +14,8 @@ public class AppDbContext : DbContext
     public DbSet<Notification> Notifications { get; set; }
     public DbSet<Enquiry> Enquiries { get; set; }
     public DbSet<QuotationCoursePrice> QuotationCoursePrices { get; set; }
+    public DbSet<QuotationStatus> QuotationStatuses { get; set; }
+
 
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
@@ -77,5 +79,18 @@ public class AppDbContext : DbContext
             .HasForeignKey(q => q.UserId)
             .OnDelete(DeleteBehavior.Restrict)
             .IsRequired(true); // UserId is required, but User object is not
+
+        modelBuilder.Entity<Quotation>()
+        .HasOne(q => q.Status)
+        .WithMany(s => s.Quotations)
+        .HasForeignKey(q => q.QuotationStatusId)
+        .OnDelete(DeleteBehavior.Restrict);
+
+        // Seed default statuses
+        modelBuilder.Entity<QuotationStatus>().HasData(
+            new QuotationStatus { QuotationStatusId = 1, Name = "Pending" },
+            new QuotationStatus { QuotationStatusId = 2, Name = "Approved" },
+            new QuotationStatus { QuotationStatusId = 3, Name = "Declined" }
+        );
     }
 }

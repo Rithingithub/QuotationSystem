@@ -24,7 +24,7 @@ namespace QuotationSystem.Middleware
                     context.User = principal;
                 }
             }
-
+                
             await _next(context);
         }
     }

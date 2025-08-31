@@ -298,8 +298,8 @@
 
                             <div class="info-row">
                                 <span class="info-label">Status</span>
-                                <span class="status-badge @(q.Status == "Approved" ? "status-approved" : q.Status == "Declined" ? "status-declined" : "status-pending")">
-                                    @q.Status
+                                <span class="status-badge @(q.QuotationStatusId == 2 ? "status-approved" : q.QuotationStatusId == 3 ? "status-declined" : "status-pending")">
+                                    @q.Status.Name
                                 </span>
                             </div>
 
