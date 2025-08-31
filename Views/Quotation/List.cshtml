@@ -22,17 +22,17 @@
                 <td>@q.CompanyName</td>
                 <td>@q.Email</td>
                 <td>
-                    <span class="badge bg-@(q.Status == "Approved" ? "success" : q.Status == "Declined" ? "danger" : "warning")">
-                        @q.Status
+                    <span class="badge bg-@(q.QuotationStatusId == 2 ? "success" : q.QuotationStatusId == 3 ? "danger" : "warning") text-capitalize">
+                        @q.Status?.Name
                     </span>
                 </td>
                 <td>
                     @foreach (var qc in q.QuotationCourses)
                     {
                         <div>
-                            @qc.CourseOption.Course.CourseName
-                            - @qc.CourseOption.CourseType.TypeName
-                            - Full: QAR @qc.CourseOption.FullCoursePrice, Half: QAR @qc.CourseOption.HalfCoursePrice
+                            @qc.CourseOption?.Course?.CourseName
+                            - @qc.CourseOption?.CourseType?.TypeName
+                            - Full: QAR @qc.CourseOption?.FullCoursePrice, Half: QAR @qc.CourseOption?.HalfCoursePrice
                         </div>
                     }
                 </td>

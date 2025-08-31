@@ -79,7 +79,7 @@ namespace QuotationSystem.Controllers
             }
 
             quotation.UserId = userId.UserId;
-            quotation.Status = "Pending";
+            quotation.QuotationStatusId = 1; // Pending
             quotation.QuotationCourses = new List<QuotationCourse>();
             quotation.Enquiries = new List<Enquiry>();
             _context.Quotations.Add(quotation);
@@ -128,6 +128,7 @@ namespace QuotationSystem.Controllers
 
             var quotations = _context.Quotations
                 .Where(q => q.UserId == userId.UserId)
+                 .Include(q => q.Status) // <-- include the status!
                 .Include(q => q.QuotationCourses)
                     .ThenInclude(qc => qc.CourseOption)
                         .ThenInclude(co => co.Course)
@@ -148,7 +149,7 @@ namespace QuotationSystem.Controllers
             if (userRole != "Admin") return RedirectToAction("Login", "Account");
 
             var pendingQuotations = _context.Quotations
-                .Where(q => q.Status == "Pending")
+                .Where(q => q.QuotationStatusId == 1)
                 .Include(q => q.User)
                 .Include(q => q.QuotationCourses)
                     .ThenInclude(qc => qc.CourseOption)
@@ -162,8 +163,8 @@ namespace QuotationSystem.Controllers
                 .ToList();
 
             ViewBag.TotalQuotations = _context.Quotations.Count();
-            ViewBag.ApprovedCount = _context.Quotations.Count(q => q.Status == "Approved");
-            ViewBag.DeclinedCount = _context.Quotations.Count(q => q.Status == "Declined");
+            ViewBag.ApprovedCount = _context.Quotations.Count(q => q.QuotationStatusId == 2);
+            ViewBag.DeclinedCount = _context.Quotations.Count(q => q.QuotationStatusId == 3);
 
             return View(pendingQuotations);
         }
@@ -175,7 +176,7 @@ namespace QuotationSystem.Controllers
             if (userRole != "Admin") return RedirectToAction("Login", "Account");
 
             var approvedQuotations = _context.Quotations
-                .Where(q => q.Status == "Approved")
+                .Where(q => q.QuotationStatusId == 2)
                 .Include(q => q.User)
                 .Include(q => q.QuotationCourses)
                     .ThenInclude(qc => qc.CourseOption)
@@ -213,19 +214,19 @@ namespace QuotationSystem.Controllers
                     return RedirectToAction("Review");
                 }
 
-                if (quotation.Status != "Pending")
+                if (quotation.QuotationStatusId != 1)
                 {
                     TempData["ErrorMessage"] = "This quotation has already been processed.";
                     return RedirectToAction("Review");
                 }
 
                 // Update status
-                quotation.Status = actionType == "Approve" ? "Approved" : "Declined";
+                quotation.QuotationStatusId = actionType == "Approve" ? 2 : 3;
 
                 await _context.SaveChangesAsync();
 
                 // Add success message
-                TempData["SuccessMessage"] = $"Quotation has been {quotation.Status.ToLower()} successfully.";
+                TempData["SuccessMessage"] = $"Quotation has been {quotation.QuotationStatusId} successfully.";
             }
             catch (Exception ex)
             {

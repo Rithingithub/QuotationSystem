@@ -29,6 +29,7 @@
 
   <ItemGroup>
     <Folder Include="Migrations\" />
+    <Folder Include="Scripts\" />
     <Folder Include="wwwroot\images\vehicles\" />
     <Folder Include="wwwroot\Reports\" />
   </ItemGroup>

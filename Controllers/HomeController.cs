@@ -13,14 +13,14 @@ namespace QuotationSystem.Controllers
 
         public IActionResult Index()
         {
-            // BaseController already ensures authentication, so we can directly use user info
             var userId = GetCurrentUserId();
             var userName = GetCurrentUserName();
             var userRole = GetCurrentUserRole();
 
-            // Get quotations based on user role
+            // Get quotations with related Status
             IQueryable<Quotation> quotationsQuery = _context.Quotations
                 .Include(q => q.User)
+                .Include(q => q.Status) // NEW: load status
                 .Include(q => q.QuotationCourses)
                     .ThenInclude(qc => qc.CourseOption)
                         .ThenInclude(co => co.Course)
@@ -32,18 +32,18 @@ namespace QuotationSystem.Controllers
             if (userRole == "Admin")
             {
                 // Admin can see all approved quotations
-                quotationsQuery = quotationsQuery.Where(q => q.Status == "Approved");
+                quotationsQuery = quotationsQuery.Where(q => q.QuotationStatusId == 2); // Approved
             }
             else if (userRole == "Sales")
             {
                 // Sales can see their own quotations (all statuses) and approved quotations from others
                 quotationsQuery = quotationsQuery.Where(q =>
-                    q.UserId == userId || q.Status == "Approved");
+                    q.UserId == userId || q.QuotationStatusId == 2);
             }
             else
             {
                 // Default: only approved quotations
-                quotationsQuery = quotationsQuery.Where(q => q.Status == "Approved");
+                quotationsQuery = quotationsQuery.Where(q => q.QuotationStatusId == 2);
             }
 
             var quotations = quotationsQuery
@@ -53,7 +53,8 @@ namespace QuotationSystem.Controllers
             // Pass additional data to view
             ViewBag.TotalQuotations = quotations.Count;
             ViewBag.UserQuotations = quotations.Count(q => q.UserId == userId);
-            ViewBag.PendingQuotations = _context.Quotations.Count(q => q.Status == "Pending" && q.UserId == userId);
+            ViewBag.PendingQuotations = _context.Quotations
+                .Count(q => q.QuotationStatusId == 1 && q.UserId == userId); // Pending
 
             return View(quotations);
         }
@@ -80,18 +81,19 @@ namespace QuotationSystem.Controllers
             {
                 totalQuotations = _context.Quotations.Count(),
                 userQuotations = _context.Quotations.Count(q => q.UserId == userId),
-                pendingQuotations = _context.Quotations.Count(q => q.Status == "Pending"),
-                approvedQuotations = _context.Quotations.Count(q => q.Status == "Approved"),
-                declinedQuotations = _context.Quotations.Count(q => q.Status == "Declined"),
+                pendingQuotations = _context.Quotations.Count(q => q.QuotationStatusId == 1), // Pending
+                approvedQuotations = _context.Quotations.Count(q => q.QuotationStatusId == 2), // Approved
+                declinedQuotations = _context.Quotations.Count(q => q.QuotationStatusId == 3), // Declined
                 recentQuotations = _context.Quotations
                     .Include(q => q.User)
+                    .Include(q => q.Status) // NEW: include status
                     .Where(q => userRole == "Admin" || q.UserId == userId)
                     .OrderByDescending(q => q.CreatedAt)
                     .Take(5)
                     .Select(q => new {
                         q.QuotationId,
                         q.CompanyName,
-                        q.Status,
+                        Status = q.Status.Name, // get status name instead of string property
                         q.CreatedAt,
                         UserName = q.User.Name
                     })

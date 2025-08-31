@@ -16,7 +16,7 @@ namespace QuotationSystem.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "9.0.6")
+                .HasAnnotation("ProductVersion", "9.0.8")
                 .HasAnnotation("Relational:MaxIdentifierLength", 128);
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
@@ -174,14 +174,15 @@ namespace QuotationSystem.Migrations
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
-                    b.Property<string>("Status")
-                        .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                    b.Property<int>("QuotationStatusId")
+                        .HasColumnType("int");
 
                     b.Property<int>("UserId")
                         .HasColumnType("int");
 
                     b.HasKey("QuotationId");
+
+                    b.HasIndex("QuotationStatusId");
 
                     b.HasIndex("UserId");
 
@@ -242,6 +243,40 @@ namespace QuotationSystem.Migrations
                         .IsUnique();
 
                     b.ToTable("QuotationCoursePrices");
+                });
+
+            modelBuilder.Entity("QuotationSystem.Models.QuotationStatus", b =>
+                {
+                    b.Property<int>("QuotationStatusId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("QuotationStatusId"));
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.HasKey("QuotationStatusId");
+
+                    b.ToTable("QuotationStatuses");
+
+                    b.HasData(
+                        new
+                        {
+                            QuotationStatusId = 1,
+                            Name = "Pending"
+                        },
+                        new
+                        {
+                            QuotationStatusId = 2,
+                            Name = "Approved"
+                        },
+                        new
+                        {
+                            QuotationStatusId = 3,
+                            Name = "Declined"
+                        });
                 });
 
             modelBuilder.Entity("QuotationSystem.Models.User", b =>
@@ -323,11 +358,19 @@ namespace QuotationSystem.Migrations
 
             modelBuilder.Entity("QuotationSystem.Models.Quotation", b =>
                 {
+                    b.HasOne("QuotationSystem.Models.QuotationStatus", "Status")
+                        .WithMany("Quotations")
+                        .HasForeignKey("QuotationStatusId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
                     b.HasOne("QuotationSystem.Models.User", "User")
                         .WithMany()
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+
+                    b.Navigation("Status");
 
                     b.Navigation("User");
                 });
@@ -383,6 +426,11 @@ namespace QuotationSystem.Migrations
                 {
                     b.Navigation("QuotationCoursePrice")
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("QuotationSystem.Models.QuotationStatus", b =>
+                {
+                    b.Navigation("Quotations");
                 });
 #pragma warning restore 612, 618
         }
