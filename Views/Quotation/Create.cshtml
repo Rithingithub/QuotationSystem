@@ -59,16 +59,16 @@
                             <div class="pricing-section">
                                 <div class="row mb-2">
                                     <div class="col-md-6">
-                                        <small class="text-muted">Default Full Course Price: <strong>₹@option.FullCoursePrice.ToString("N2")</strong></small>
+                                        <small class="text-muted">Default Full Course Price: <strong>QAR @option.FullCoursePrice.ToString("N2")</strong></small>
                                     </div>
                                     <div class="col-md-6">
-                                        <small class="text-muted">Default Half Course Price: <strong>₹@option.HalfCoursePrice.ToString("N2")</strong></small>
+                                        <small class="text-muted">Default Half Course Price: <strong>QAR @option.HalfCoursePrice.ToString("N2")</strong></small>
                                     </div>
                                 </div>
 
                                 <div class="row">
                                     <div class="col-md-6">
-                                        <label class="form-label">Custom Full Course Price (₹):</label>
+                                        <label class="form-label">Custom Full Course Price (QAR ):</label>
                                         <input type="number" step="0.01" name="selectedOptions[@index].FullCoursePrice"
                                                class="form-control course-price-input"
                                                value="@option.FullCoursePrice"
@@ -81,7 +81,7 @@
                                         <span class="text-danger field-validation-error" data-valmsg-for="selectedOptions[@index].FullCoursePrice"></span>
                                     </div>
                                     <div class="col-md-6">
-                                        <label class="form-label">Custom Half Course Price (₹):</label>
+                                        <label class="form-label">Custom Half Course Price (QAR ):</label>
                                         <input type="number" step="0.01" name="selectedOptions[@index].HalfCoursePrice"
                                                class="form-control course-price-input"
                                                value="@option.HalfCoursePrice"

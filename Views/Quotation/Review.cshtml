@@ -179,8 +179,8 @@ else
                                                             <i class="fas fa-crown me-1"></i>@qc.CourseOption.CourseType.TypeName
                                                         </span>
                                                     </td>
-                                                    <td class="fw-bold text-success">₹@actualFullPrice.ToString("N2")</td>
-                                                    <td class="fw-bold text-success">₹@actualHalfPrice.ToString("N2")</td>
+                                                    <td class="fw-bold text-success">QAR @actualFullPrice.ToString("N2")</td>
+                                                    <td class="fw-bold text-success">QAR @actualHalfPrice.ToString("N2")</td>
                                                     <td>
                                                         @if (isCustomPrice)
                                                         {
@@ -188,7 +188,7 @@ else
                                                                 <i class="fas fa-edit me-1"></i>Custom
                                                             </span>
                                                             <small class="d-block text-muted mt-1">
-                                                                Original: ₹@qc.CourseOption.FullCoursePrice.ToString("N2") / ₹@qc.CourseOption.HalfCoursePrice.ToString("N2")
+                                                                Original: QAR @qc.CourseOption.FullCoursePrice.ToString("N2") / QAR @qc.CourseOption.HalfCoursePrice.ToString("N2")
                                                             </small>
                                                         }
                                                         else
@@ -206,8 +206,8 @@ else
                                                 <th colspan="3" class="text-end">
                                                     <i class="fas fa-calculator me-1"></i>Total Amount:
                                                 </th>
-                                                <th class="text-success">₹@quotation.QuotationCourses.Sum(qc => qc.QuotationCoursePrice?.FullCoursePrice ?? qc.CourseOption.FullCoursePrice).ToString("N2")</th>
-                                                <th class="text-success">₹@quotation.QuotationCourses.Sum(qc => qc.QuotationCoursePrice?.HalfCoursePrice ?? qc.CourseOption.HalfCoursePrice).ToString("N2")</th>
+                                                <th class="text-success">QAR @quotation.QuotationCourses.Sum(qc => qc.QuotationCoursePrice?.FullCoursePrice ?? qc.CourseOption.FullCoursePrice).ToString("N2")</th>
+                                                <th class="text-success">QAR @quotation.QuotationCourses.Sum(qc => qc.QuotationCoursePrice?.HalfCoursePrice ?? qc.CourseOption.HalfCoursePrice).ToString("N2")</th>
                                                 <th></th>
                                             </tr>
                                         </tfoot>
