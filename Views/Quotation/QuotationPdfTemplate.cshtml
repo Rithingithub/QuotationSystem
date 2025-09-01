@@ -10,7 +10,6 @@
         body {
             font-family: Arial, sans-serif;
             margin: 0;
-            /* padding: 20px; */
             background-color: #ffffff;
         }
 
@@ -100,31 +99,31 @@
             margin: 0;
         }
 
-            .courses-table th {
-                background: #8b4513;
-                color: white;
-                padding: 10px 5px;
-                text-align: center;
-                font-size: 12px;
-                border: 1px solid #654321;
-                font-weight: bold;
-            }
+        .courses-table th {
+            background: #8b4513;
+            color: white;
+            padding: 10px 5px;
+            text-align: center;
+            font-size: 12px;
+            border: 1px solid #654321;
+            font-weight: bold;
+        }
 
-            .courses-table td {
-                padding: 8px 5px;
-                text-align: center;
-                border: 1px solid #ddd;
-                font-size: 11px;
-                vertical-align: middle;
-            }
+        .courses-table td {
+            padding: 8px 5px;
+            text-align: center;
+            border: 1px solid #ddd;
+            font-size: 11px;
+            vertical-align: middle;
+        }
 
-            .courses-table tbody tr:nth-child(even) {
-                background-color: #f9f9f9;
-            }
+        .courses-table tbody tr:nth-child(even) {
+            background-color: #f9f9f9;
+        }
 
-            .courses-table tbody tr:nth-child(odd) {
-                background-color: white;
-            }
+        .courses-table tbody tr:nth-child(odd) {
+            background-color: white;
+        }
 
         .vehicle-img {
             width: 80px;
@@ -201,9 +200,9 @@
             line-height: 1.6;
         }
 
-            .notes-content div {
-                margin-bottom: 5px;
-            }
+        .notes-content div {
+            margin-bottom: 5px;
+        }
 
         .footer-note {
             text-align: center;
@@ -254,10 +253,10 @@
             font-weight: bold;
         }
 
-            .total-row td {
-                font-size: 12px !important;
-                padding: 10px 5px !important;
-            }
+        .total-row td {
+            font-size: 12px !important;
+            padding: 10px 5px !important;
+        }
     </style>
 </head>
 <body>
@@ -271,7 +270,7 @@
                 else
                 {
                     <div class="logo" style="background: #ccc; width: 70px; height: 70px; border-radius: 50%;"></div> <!-- Placeholder if logo is missing -->
-                }                
+                }
                 <div class="company-info">
                     <h1>ALRAYAH DRIVING SCHOOL</h1>
                     <p>مدرسة الراية لتعليم قيادة السيارات</p>
@@ -313,13 +312,10 @@
                     <th style="width: 12.5%;">Half Course</th>
                 </tr>
             </thead>
-            @* <tbody>
+            <tbody>
                 @foreach (var qd in Model.QuotationDetails)
                 {
-                    var actualFullPrice = qc.QuotationCoursePrice?.FullCoursePrice ?? qc.CourseOption.FullCoursePrice;
-                    var actualHalfPrice = qc.QuotationCoursePrice?.HalfCoursePrice ?? qc.CourseOption.HalfCoursePrice;
-                    var isCustomPrice = qc.QuotationCoursePrice?.IsCustomPrice ?? false;
-                    var vehicleType = qc.CourseOption.Course.CourseName.ToLower();
+                    var vehicleType = qd.Course.CourseName.ToLower();
                     var vehicleImage = "";
 
                     if (vehicleType.Contains("light")) vehicleImage = "light-vehicle.png";
@@ -335,27 +331,27 @@
 
                     <tr>
                         <td>
-                            <div class="course-name">@qc.CourseOption.Course.VehicleType</div>
+                            <div class="course-name">@qd.Course.VehicleType</div>
                         </td>
                         <td>
                             @if ((ViewData["VehicleImages"] as Dictionary<string, string>)?.ContainsKey(vehicleImage) == true)
                             {
-                                <img src="data:image/png;base64,@((ViewData["VehicleImages"] as Dictionary<string, string>)[vehicleImage])" alt="@qc.CourseOption.Course.VehicleType" class="vehicle-img" />
+                                <img src="data:image/png;base64,@((ViewData["VehicleImages"] as Dictionary<string, string>)[vehicleImage])" alt="@qd.Course.VehicleType" class="vehicle-img" />
                             }
                             else
                             {
                                 <div class="vehicle-img" style="background: #ccc; width: 45px; height: 35px;"></div> <!-- Placeholder if image is missing -->
-                            }                        
-                         </td>
-                        <td>
-                            <div class="course-type-box">
-                                @qc.CourseOption.CourseType.TypeName Course
-                            </div>
-                            <div class="course-description">@qc.CourseOption.Course.CourseName</div>
+                            }
                         </td>
                         <td>
-                            <div class="price-highlight">QR @actualFullPrice.ToString("N0")</div>
-                            @if (isCustomPrice)
+                            <div class="course-type-box">
+                                @qd.CourseType.TypeName Course
+                            </div>
+                            <div class="course-description">@qd.Course.CourseName</div>
+                        </td>
+                        <td>
+                            <div class="price-highlight">QR @qd.FullCoursePrice.ToString("N0")</div>
+                            @if (qd.IsCustomPrice)
                             {
                                 <div class="custom-price-badge">Custom Price</div>
                             }
@@ -364,11 +360,16 @@
                                 <div class="standard-price">Standard Price</div>
                             }
                         </td>
-                        <td class="price-cell">QR @actualFullPrice.ToString("N0")</td>
-                        <td class="price-cell">QR @actualHalfPrice.ToString("N0")</td>
+                        <td class="price-cell">QR @qd.FullCoursePrice.ToString("N0")</td>
+                        <td class="price-cell">QR @qd.HalfCoursePrice.ToString("N0")</td>
                     </tr>
                 }
-            </tbody> *@
+                <tr class="total-row">
+                    <td colspan="4">Total</td>
+                    <td class="price-cell">QR @Model.QuotationDetails.Sum(qd => qd.FullCourseTotal).ToString("N0")</td>
+                    <td class="price-cell">QR @Model.QuotationDetails.Sum(qd => qd.HalfCourseTotal).ToString("N0")</td>
+                </tr>
+            </tbody>
         </table>
 
         <div class="notes-section">
