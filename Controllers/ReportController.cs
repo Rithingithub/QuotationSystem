@@ -1,11 +1,9 @@
 ﻿using DinkToPdf;
 using DinkToPdf.Contracts;
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.AspNetCore.Mvc.ViewEngines;
 using Microsoft.AspNetCore.Mvc.ViewFeatures;
-using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Reporting.NETCore;
 using QuotationSystem;
@@ -37,16 +35,15 @@ namespace QuotationSystem.Controllers
             var userRole = GetCurrentUserRole();
             if (userRole != "Admin") return RedirectToAction("Login", "Account");
 
-            // Fetch quotation data with custom pricing
+            // Fetch quotation data
             var quotation = _context.Quotations
                 .Where(q => q.QuotationId == quotationId)
                 .Include(q => q.User)
+                .Include(q => q.Status)
                 .Include(q => q.QuotationDetails)
-                    .ThenInclude(qc => qc.Course)
+                    .ThenInclude(qd => qd.Course)
                 .Include(q => q.QuotationDetails)
-                    .ThenInclude(qc => qc.CourseType)
-                //.Include(q => q.QuotationDetails)
-                //    .ThenInclude(qc => qc.QuotationCoursePrice)
+                    .ThenInclude(qd => qd.CourseType)
                 .FirstOrDefault();
 
             if (quotation == null)
@@ -69,29 +66,29 @@ namespace QuotationSystem.Controllers
             dt.Columns.Add("FullCoursePrice", typeof(decimal));
             dt.Columns.Add("HalfCoursePrice", typeof(decimal));
             dt.Columns.Add("IsCustomPrice", typeof(bool));
+            dt.Columns.Add("FullCourseStudentCount", typeof(int));
+            dt.Columns.Add("HalfCourseStudentCount", typeof(int));
 
-            //foreach (var qc in quotation.QuotationCourses)
-            //{
-            //    var fullPrice = qc.QuotationCoursePrice?.FullCoursePrice ?? qc.CourseOption.FullCoursePrice;
-            //    var halfPrice = qc.QuotationCoursePrice?.HalfCoursePrice ?? qc.CourseOption.HalfCoursePrice;
-            //    var isCustom = qc.QuotationCoursePrice?.IsCustomPrice ?? false;
-
-            //    dt.Rows.Add(
-            //        quotation.QuotationId,
-            //        quotation.CompanyName,
-            //        quotation.ContactDetails,
-            //        quotation.Email,
-            //        quotation.Status,
-            //        quotation.CreatedAt,
-            //        quotation.User?.Name,
-            //        qc.CourseOption.Course.CourseName,
-            //        qc.CourseOption.Course.VehicleType,
-            //        qc.CourseOption.CourseType.TypeName,
-            //        fullPrice,
-            //        halfPrice,
-            //        isCustom
-            //    );
-            //}
+            foreach (var qd in quotation.QuotationDetails)
+            {
+                dt.Rows.Add(
+                    quotation.QuotationId,
+                    quotation.CompanyName,
+                    quotation.ContactDetails,
+                    quotation.Email,
+                    quotation.Status?.Name,
+                    quotation.CreatedAt,
+                    quotation.User?.Name,
+                    qd.Course.CourseName,
+                    qd.Course.VehicleType,
+                    qd.CourseType.TypeName,
+                    qd.FullCoursePrice,
+                    qd.HalfCoursePrice,
+                    qd.IsCustomPrice,
+                    qd.FullCourseStudentCount ?? 0,
+                    qd.HalfCourseStudentCount ?? 0
+                );
+            }
 
             // Render report using AspNetCore.Reporting
             var report = new LocalReport();
@@ -125,12 +122,11 @@ namespace QuotationSystem.Controllers
             var quotation = await _context.Quotations
                 .Where(q => q.QuotationId == quotationId)
                 .Include(q => q.User)
+                .Include(q => q.Status)
                 .Include(q => q.QuotationDetails)
-                    .ThenInclude(qc => qc.Course)
+                    .ThenInclude(qd => qd.Course)
                 .Include(q => q.QuotationDetails)
-                    .ThenInclude(qc => qc.CourseType)
-                //.Include(q => q.QuotationCourses)
-                //    .ThenInclude(qc => qc.QuotationCoursePrice)
+                    .ThenInclude(qd => qd.CourseType)
                 .FirstOrDefaultAsync();
 
             if (quotation == null)
@@ -182,6 +178,7 @@ namespace QuotationSystem.Controllers
             byte[] pdf = _converter.Convert(doc);
             return File(pdf, "application/pdf", $"Quotation_{quotationId}_Base64.pdf");
         }
+
         private async Task<string> RenderViewToStringAsync(string viewName, object model)
         {
             ViewData.Model = model;
