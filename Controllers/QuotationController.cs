@@ -10,7 +10,7 @@ namespace QuotationSystem.Controllers
     {
         private readonly AppDbContext _context;
 
-        public QuotationController(AppDbContext context): base(context)
+        public QuotationController(AppDbContext context) : base(context)
         {
             _context = context;
         }
@@ -24,97 +24,133 @@ namespace QuotationSystem.Controllers
                 return RedirectToAction("Login", "Account");
             }
 
-            ViewBag.Courses = _context.Courses
+            var courses = _context.Courses
                 .Include(c => c.CourseOptions)
                     .ThenInclude(o => o.CourseType)
                 .ToList();
-            return View(new Quotation());
+
+            var viewModel = new CreateQuotationViewModel
+            {
+                CourseSelections = courses.Select(c => new CourseSelectionViewModel
+                {
+                    CourseId = c.CourseId,
+                    CourseName = c.CourseName,
+                    VehicleType = c.VehicleType,
+                    CourseOptions = c.CourseOptions.Select(co => new CourseOptionSelectionViewModel
+                    {
+                        CourseTypeId = co.CourseTypeId,
+                        CourseTypeName = co.CourseType.TypeName,
+                        FullCoursePrice = co.FullCoursePrice,
+                        HalfCoursePrice = co.HalfCoursePrice,
+                        OriginalFullCoursePrice = co.FullCoursePrice,
+                        OriginalHalfCoursePrice = co.HalfCoursePrice
+                    }).ToList()
+                }).ToList()
+            };
+
+            return View(viewModel);
         }
 
         [HttpPost]
-        public async Task<IActionResult> Create(Quotation quotation, List<SelectedOptionInput> selectedOptions)
+        public async Task<IActionResult> Create(CreateQuotationViewModel model)
         {
             var userId = GetCurrentUser();
             if (userId == null)
                 return RedirectToAction("Login", "Account");
 
-            if (selectedOptions != null)
-            {
-                for (int i = 0; i < selectedOptions.Count; i++)
-                {
-                    if (!selectedOptions[i].IsSelected)
-                    {
-                        ModelState.Remove($"selectedOptions[{i}].FullCoursePrice");
-                        ModelState.Remove($"selectedOptions[{i}].HalfCoursePrice");
-                    }
-                }
-            }
+            // Validate at least one option is selected
+            var selectedOptions = model.CourseSelections
+                .SelectMany(cs => cs.CourseOptions.Where(co => co.IsSelected))
+                .ToList();
 
-            if (selectedOptions == null || !selectedOptions.Any(o => o.IsSelected))
+            if (!selectedOptions.Any())
             {
                 ModelState.AddModelError("", "At least one course option must be selected.");
             }
 
-            if (selectedOptions != null)
+            // Validate selected options
+            foreach (var option in selectedOptions)
             {
-                foreach (var option in selectedOptions.Where(o => o.IsSelected))
+                if (option.FullCoursePrice <= 0 || option.HalfCoursePrice <= 0)
                 {
-                    if (!option.FullCoursePrice.HasValue || option.FullCoursePrice <= 0 ||
-                        !option.HalfCoursePrice.HasValue || option.HalfCoursePrice <= 0)
-                    {
-                        ModelState.AddModelError("", $"Full and Half Course Prices must be positive for option {option.CourseOptionId}.");
-                    }
+                    ModelState.AddModelError("", $"Prices must be positive for all selected options.");
                 }
+
+                // Optional: Validate that at least one student count is provided if you want
+                // if ((option.FullCourseStudentCount ?? 0) <= 0 && (option.HalfCourseStudentCount ?? 0) <= 0)
+                // {
+                //     ModelState.AddModelError("", $"At least one student count must be provided for selected options.");
+                // }
             }
 
             if (!ModelState.IsValid)
             {
-                var errors = ModelState.Values.SelectMany(v => v.Errors).Select(e => e.ErrorMessage).ToList();
-                ViewBag.ModelErrors = errors;
-                ViewBag.Courses = _context.Courses
+                // Reload courses for the view
+                var courses = _context.Courses
                     .Include(c => c.CourseOptions)
                         .ThenInclude(o => o.CourseType)
                     .ToList();
-                return View(quotation);
+
+                model.CourseSelections = courses.Select(c => new CourseSelectionViewModel
+                {
+                    CourseId = c.CourseId,
+                    CourseName = c.CourseName,
+                    VehicleType = c.VehicleType,
+                    CourseOptions = c.CourseOptions.Select(co => new CourseOptionSelectionViewModel
+                    {
+                        CourseTypeId = co.CourseTypeId,
+                        CourseTypeName = co.CourseType.TypeName,
+                        FullCoursePrice = co.FullCoursePrice,
+                        HalfCoursePrice = co.HalfCoursePrice,
+                        OriginalFullCoursePrice = co.FullCoursePrice,
+                        OriginalHalfCoursePrice = co.HalfCoursePrice
+                    }).ToList()
+                }).ToList();
+
+                return View(model);
             }
 
-            quotation.UserId = userId.UserId;
-            quotation.QuotationStatusId = 1; // Pending
-            quotation.QuotationCourses = new List<QuotationCourse>();
-            quotation.Enquiries = new List<Enquiry>();
+            // Create the quotation
+            var quotation = new Quotation
+            {
+                UserId = userId.UserId,
+                CompanyName = model.CompanyName,
+                ContactDetails = model.ContactDetails,
+                ContactPerson = model.ContactPerson,
+                Email = model.Email,
+                Notes = model.Notes,
+                QuotationStatusId = 1,
+                CreatedAt = DateTime.Now
+            };
+
             _context.Quotations.Add(quotation);
             await _context.SaveChangesAsync();
 
-            foreach (var option in selectedOptions.Where(o => o.IsSelected))
+            // Add quotation details
+            foreach (var courseSelection in model.CourseSelections)
             {
-                var courseOption = _context.CourseOptions
-                    .FirstOrDefault(co => co.CourseOptionId == option.CourseOptionId);
-
-                if (courseOption != null)
+                foreach (var option in courseSelection.CourseOptions.Where(co => co.IsSelected))
                 {
-                    var quotationCourse = new QuotationCourse
+                    var quotationDetail = new QuotationDetail
                     {
                         QuotationId = quotation.QuotationId,
-                        CourseOptionId = option.CourseOptionId
+                        CourseId = courseSelection.CourseId,
+                        CourseTypeId = option.CourseTypeId,
+                        FullCoursePrice = option.FullCoursePrice ?? 0,
+                        HalfCoursePrice = option.HalfCoursePrice ?? 0,
+                        IsCustomPrice = option.FullCoursePrice != option.OriginalFullCoursePrice ||
+                                       option.HalfCoursePrice != option.OriginalHalfCoursePrice,
+                        FullCourseStudentCount = option.FullCourseStudentCount,
+                        HalfCourseStudentCount = option.HalfCourseStudentCount,
+                        CreatedAt = DateTime.Now
                     };
-                    _context.QuotationCourses.Add(quotationCourse);
-                    await _context.SaveChangesAsync();
 
-                    bool isCustomPrice = option.FullCoursePrice.Value != courseOption.FullCoursePrice ||
-                                       option.HalfCoursePrice.Value != courseOption.HalfCoursePrice;
-
-                    var quotationCoursePrice = new QuotationCoursePrice
-                    {
-                        QuotationCourseId = quotationCourse.QuotationCourseId,
-                        FullCoursePrice = option.FullCoursePrice.Value,
-                        HalfCoursePrice = option.HalfCoursePrice.Value,
-                        IsCustomPrice = isCustomPrice
-                    };
-                    _context.QuotationCoursePrices.Add(quotationCoursePrice);
+                    _context.QuotationDetails.Add(quotationDetail);
                 }
             }
 
             await _context.SaveChangesAsync();
+            TempData["SuccessMessage"] = "Quotation created successfully and sent for admin approval.";
             return RedirectToAction("List");
         }
 
@@ -128,15 +164,11 @@ namespace QuotationSystem.Controllers
 
             var quotations = _context.Quotations
                 .Where(q => q.UserId == userId.UserId)
-                 .Include(q => q.Status) // <-- include the status!
-                .Include(q => q.QuotationCourses)
-                    .ThenInclude(qc => qc.CourseOption)
-                        .ThenInclude(co => co.Course)
-                .Include(q => q.QuotationCourses)
-                    .ThenInclude(qc => qc.CourseOption)
-                        .ThenInclude(co => co.CourseType)
-                .Include(q => q.QuotationCourses)
-                    .ThenInclude(qc => qc.QuotationCoursePrice)
+                .Include(q => q.Status)
+                .Include(q => q.QuotationDetails)
+                    .ThenInclude(qd => qd.Course)
+                .Include(q => q.QuotationDetails)
+                    .ThenInclude(qd => qd.CourseType)
                 .OrderByDescending(q => q.CreatedAt)
                 .ToList();
 
@@ -151,18 +183,15 @@ namespace QuotationSystem.Controllers
             var pendingQuotations = _context.Quotations
                 .Where(q => q.QuotationStatusId == 1)
                 .Include(q => q.User)
-                .Include(q => q.QuotationCourses)
-                    .ThenInclude(qc => qc.CourseOption)
-                        .ThenInclude(co => co.Course)
-                .Include(q => q.QuotationCourses)
-                    .ThenInclude(qc => qc.CourseOption)
-                        .ThenInclude(co => co.CourseType)
-                .Include(q => q.QuotationCourses)
-                    .ThenInclude(qc => qc.QuotationCoursePrice)
+                .Include(q => q.QuotationDetails)
+                    .ThenInclude(qd => qd.Course)
+                .Include(q => q.QuotationDetails)
+                    .ThenInclude(qd => qd.CourseType)
                 .OrderBy(q => q.CreatedAt)
                 .ToList();
 
             ViewBag.TotalQuotations = _context.Quotations.Count();
+            ViewBag.PendingCount = pendingQuotations.Count;
             ViewBag.ApprovedCount = _context.Quotations.Count(q => q.QuotationStatusId == 2);
             ViewBag.DeclinedCount = _context.Quotations.Count(q => q.QuotationStatusId == 3);
 
@@ -170,39 +199,35 @@ namespace QuotationSystem.Controllers
         }
 
         [HttpGet]
-        public IActionResult Approved(string searchTerm)
+        public IActionResult Details(int id)
         {
-            var userRole = GetCurrentUserRole();
-            if (userRole != "Admin") return RedirectToAction("Login", "Account");
-
-            var approvedQuotations = _context.Quotations
-                .Where(q => q.QuotationStatusId == 2)
-                .Include(q => q.User)
-                .Include(q => q.QuotationCourses)
-                    .ThenInclude(qc => qc.CourseOption)
-                        .ThenInclude(co => co.Course)
-                .Include(q => q.QuotationCourses)
-                    .ThenInclude(qc => qc.CourseOption)
-                        .ThenInclude(co => co.CourseType)
-                .Include(q => q.QuotationCourses)
-                    .ThenInclude(qc => qc.QuotationCoursePrice)
-                .AsQueryable();
-
-            if (!string.IsNullOrEmpty(searchTerm))
+            var userId = GetCurrentUser();
+            if (userId == null)
             {
-                approvedQuotations = approvedQuotations.Where(q =>
-                    q.CompanyName.Contains(searchTerm) ||
-                    q.Email.Contains(searchTerm) ||
-                    q.ContactDetails.Contains(searchTerm)
-                );
+                return RedirectToAction("Login", "Account");
             }
 
-            return View(approvedQuotations.OrderByDescending(q => q.CreatedAt).ToList());
+            var quotation = _context.Quotations
+                .Include(q => q.User)
+                .Include(q => q.Status)
+                .Include(q => q.QuotationDetails)
+                    .ThenInclude(qd => qd.Course)
+                .Include(q => q.QuotationDetails)
+                    .ThenInclude(qd => qd.CourseType)
+                .FirstOrDefault(q => q.QuotationId == id && q.UserId == userId.UserId);
+
+            if (quotation == null)
+            {
+                TempData["ErrorMessage"] = "Quotation not found.";
+                return RedirectToAction("List");
+            }
+
+            return View(quotation);
         }
 
         [HttpPost]
-        [ValidateAntiForgeryToken] // Add this for security
-        public async Task<IActionResult> UpdateStatus(int quotationId, string actionType)
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> UpdateStatus(int quotationId, string actionType, string adminNotes)
         {
             try
             {
@@ -220,17 +245,17 @@ namespace QuotationSystem.Controllers
                     return RedirectToAction("Review");
                 }
 
-                // Update status
                 quotation.QuotationStatusId = actionType == "Approve" ? 2 : 3;
+                quotation.AdminNotes = adminNotes;
+                quotation.ReviewedAt = DateTime.Now;
 
                 await _context.SaveChangesAsync();
 
-                // Add success message
-                TempData["SuccessMessage"] = $"Quotation has been {quotation.QuotationStatusId} successfully.";
+                string statusText = quotation.QuotationStatusId == 2 ? "approved" : "declined";
+                TempData["SuccessMessage"] = $"Quotation has been {statusText} successfully.";
             }
             catch (Exception ex)
             {
-                // Log the error (you should implement proper logging)
                 TempData["ErrorMessage"] = "An error occurred while updating the quotation status.";
             }
 

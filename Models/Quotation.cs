@@ -10,17 +10,27 @@ namespace QuotationSystem.Models
         [Required]
         public string CompanyName { get; set; }
         [Required]
-        public string ContactDetails { get; set; }
+        public string ContactDetails { get; set; } // number
+        public string? ContactPerson { get; set; }
         [Required]
         [EmailAddress]
         public string Email { get; set; }
         [Required]
         public int QuotationStatusId { get; set; } = 1; // default to "Pending"
-        public DateTime CreatedAt { get; set; } = DateTime.Now;
 
+        public string? Notes { get; set; }
+        public string? AdminNotes { get; set; }
+        public DateTime CreatedAt { get; set; } = DateTime.Now;
+        public DateTime? ReviewedAt { get; set; }
+
+        // Navigation properties
         public User? User { get; set; }
         public QuotationStatus? Status { get; set; }
-        public List<QuotationCourse> QuotationCourses { get; set; } = new List<QuotationCourse>();
+        public List<QuotationDetail> QuotationDetails { get; set; } = new List<QuotationDetail>();
         public List<Enquiry> Enquiries { get; set; } = new List<Enquiry>();
+
+        // Calculated properties
+        public decimal TotalAmount => QuotationDetails.Sum(qd => qd.TotalCost);
+        public int TotalStudents => QuotationDetails.Sum(qd => (qd.FullCourseStudentCount ?? 0) + (qd.HalfCourseStudentCount ?? 0));
     }
 }

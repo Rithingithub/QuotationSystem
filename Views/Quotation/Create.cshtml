@@ -1,237 +1,742 @@
-﻿@model QuotationSystem.Models.Quotation
+﻿@model QuotationSystem.Models.CreateQuotationViewModel
 @{
     ViewBag.Title = "Create Quotation";
-    var courses = ViewBag.Courses as List<QuotationSystem.Models.Course>;
 }
-
-<h2>Create Quotation</h2>
-@if (ViewBag.ModelErrors != null)
-{
-    <div class="alert alert-danger">
-        <ul>
-            @foreach (var error in ViewBag.ModelErrors)
-            {
-                <li>@error</li>
-            }
-        </ul>
-    </div>
-}
-<form asp-action="Create" method="post">
-    <div class="form-group mb-3">
-        <label>Company Name</label>
-        <input asp-for="CompanyName" class="form-control" required />
-        <span asp-validation-for="CompanyName" class="text-danger"></span>
-    </div>
-    <div class="form-group mb-3">
-        <label>Contact Details</label>
-        <input asp-for="ContactDetails" class="form-control" required />
-        <span asp-validation-for="ContactDetails" class="text-danger"></span>
-    </div>
-    <div class="form-group mb-3">
-        <label>Email</label>
-        <input asp-for="Email" class="form-control" type="email" required />
-        <span asp-validation-for="Email" class="text-danger"></span>
-    </div>
-
-    <div class="form-group">
-        <label><strong>Select Course Options</strong></label>
-        @{
-            int index = 0;
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Create Quotation - Professional</title>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.0/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <style>
+        :root {
+            --primary-color: #2c3e50;
+            --secondary-color: #34495e;
+            --accent-color: #3498db;
+            --success-color: #27ae60;
+            --warning-color: #f39c12;
+            --danger-color: #e74c3c;
+            --light-bg: #f8f9fa;
+            --border-color: #dee2e6;
+            --text-muted: #6c757d;
         }
-        @foreach (var course in courses)
-        {
-            <div class="card mb-3">
-                <div class="card-header">
-                    <h5 class="mb-0">@course.CourseName (@course.VehicleType)</h5>
+
+        body {
+            background-color: #f5f6fa;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            color: #2c3e50;
+        }
+
+        .main-container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 2rem 1rem;
+        }
+
+        .page-header {
+            background: white;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 2rem;
+            margin-bottom: 2rem;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.04);
+        }
+
+        .page-title {
+            color: var(--primary-color);
+            font-weight: 600;
+            margin: 0;
+            font-size: 1.75rem;
+        }
+
+        .page-subtitle {
+            color: var(--text-muted);
+            margin: 0.5rem 0 0 0;
+        }
+
+        .date-badge {
+            background-color: var(--light-bg);
+            color: var(--primary-color);
+            border: 1px solid var(--border-color);
+            padding: 0.5rem 1rem;
+            border-radius: 6px;
+            font-weight: 500;
+        }
+
+        .form-card {
+            background: white;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            margin-bottom: 2rem;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.04);
+        }
+
+        .form-card-header {
+            background-color: var(--primary-color);
+            color: white;
+            padding: 1.25rem 2rem;
+            border-radius: 8px 8px 0 0;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .form-card-title {
+            margin: 0;
+            font-size: 1.1rem;
+            font-weight: 600;
+        }
+
+        .form-card-body {
+            padding: 2rem;
+        }
+
+        .form-label {
+            color: var(--primary-color);
+            font-weight: 500;
+            margin-bottom: 0.5rem;
+        }
+
+        .form-control, .form-select {
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            padding: 0.75rem 1rem;
+            transition: all 0.2s ease;
+        }
+
+            .form-control:focus, .form-select:focus {
+                border-color: var(--accent-color);
+                box-shadow: 0 0 0 3px rgba(52, 152, 219, 0.1);
+            }
+
+        .form-control-lg {
+            padding: 1rem 1.25rem;
+            font-size: 1rem;
+        }
+
+        .course-accordion {
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            overflow: hidden;
+        }
+
+        .course-accordion-item {
+            border: none;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+            .course-accordion-item:last-child {
+                border-bottom: none;
+            }
+
+        .course-accordion-button {
+            background-color: #f8f9fa;
+            color: var(--primary-color);
+            border: none;
+            padding: 1.25rem 2rem;
+            font-weight: 500;
+            text-align: left;
+            width: 100%;
+            transition: all 0.2s ease;
+        }
+
+            .course-accordion-button:not(.collapsed) {
+                background-color: var(--accent-color);
+                color: white;
+            }
+
+            .course-accordion-button:hover {
+                background-color: #e9ecef;
+            }
+
+            .course-accordion-button:not(.collapsed):hover {
+                background-color: #2980b9;
+            }
+
+        .course-accordion-body {
+            padding: 2rem;
+            background-color: white;
+        }
+
+        .course-option-card {
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 1.5rem;
+            background-color: white;
+            transition: all 0.2s ease;
+            margin-bottom: 1rem;
+        }
+
+            .course-option-card.selected {
+                border-color: var(--success-color);
+                background-color: #f8fcf8;
+                box-shadow: 0 2px 8px rgba(39, 174, 96, 0.1);
+            }
+
+        .course-option-header {
+            padding-bottom: 1rem;
+            margin-bottom: 1rem;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .course-option-title {
+            color: var(--primary-color);
+            font-weight: 600;
+            margin: 0;
+        }
+
+        .price-display {
+            background-color: var(--light-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            padding: 1rem;
+            text-align: center;
+        }
+
+        .price-label {
+            color: var(--text-muted);
+            font-size: 0.875rem;
+            margin-bottom: 0.25rem;
+        }
+
+        .price-value {
+            color: var(--primary-color);
+            font-weight: 600;
+            font-size: 1.1rem;
+        }
+
+        .pricing-section {
+            opacity: 0.5;
+            pointer-events: none;
+            transition: all 0.2s ease;
+        }
+
+            .pricing-section.enabled {
+                opacity: 1;
+                pointer-events: auto;
+            }
+
+        .btn {
+            border-radius: 6px;
+            font-weight: 500;
+            padding: 0.5rem 1.5rem;
+            transition: all 0.2s ease;
+        }
+
+        .btn-primary {
+            background-color: var(--accent-color);
+            border-color: var(--accent-color);
+        }
+
+            .btn-primary:hover {
+                background-color: #2980b9;
+                border-color: #2980b9;
+            }
+
+        .btn-success {
+            background-color: var(--success-color);
+            border-color: var(--success-color);
+        }
+
+        .btn-outline-secondary {
+            color: var(--text-muted);
+            border-color: var(--border-color);
+        }
+
+            .btn-outline-secondary:hover {
+                background-color: var(--text-muted);
+                border-color: var(--text-muted);
+            }
+
+        .btn-sm {
+            padding: 0.375rem 1rem;
+            font-size: 0.875rem;
+        }
+
+        .btn-lg {
+            padding: 0.75rem 2rem;
+            font-size: 1rem;
+        }
+
+        .summary-card {
+            background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+            border: 1px solid var(--border-color);
+        }
+
+        .summary-stat {
+            text-align: center;
+            padding: 1rem;
+        }
+
+        .summary-stat-value {
+            font-size: 2rem;
+            font-weight: 700;
+            margin-bottom: 0.25rem;
+        }
+
+        .summary-stat-label {
+            color: var(--text-muted);
+            font-size: 0.875rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .badge {
+            padding: 0.375rem 0.75rem;
+            border-radius: 4px;
+            font-weight: 500;
+        }
+
+        .badge-secondary {
+            background-color: var(--text-muted);
+        }
+
+        .badge-info {
+            background-color: var(--accent-color);
+        }
+
+        .badge-success {
+            background-color: var(--success-color);
+        }
+
+        .text-primary {
+            color: var(--primary-color) !important;
+        }
+
+        .text-success {
+            color: var(--success-color) !important;
+        }
+
+        .text-info {
+            color: var(--accent-color) !important;
+        }
+
+        .text-muted {
+            color: var(--text-muted) !important;
+        }
+
+        .required {
+            color: var(--danger-color);
+        }
+
+        .form-text {
+            color: var(--text-muted);
+            font-size: 0.875rem;
+            margin-top: 0.25rem;
+        }
+
+        @@media (max-width: 768px) {
+            .main-container {
+                padding: 1rem;
+            }
+
+            .form-card-body {
+                padding: 1.5rem;
+            }
+
+            .course-accordion-body {
+                padding: 1.5rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="main-container">
+        <!-- Header Section -->
+        <div class="page-header">
+            <div class="d-flex align-items-center justify-content-between">
+                <div>
+                    <h1 class="page-title">
+                        <i class="fas fa-file-invoice me-2"></i>Create New Quotation
+                    </h1>
+                    <p class="page-subtitle">Generate a professional quotation for driving courses</p>
                 </div>
-                <div class="card-body">
-                    @foreach (var option in course.CourseOptions)
-                    {
-                        <div class="border rounded p-3 mb-3 course-option-container">
-                            <div class="form-check mb-2">
-                                <input type="checkbox" name="selectedOptions[@index].IsSelected" value="true" class="form-check-input course-option-checkbox" id="option_@index" />
-                                <input type="hidden" name="selectedOptions[@index].CourseOptionId" value="@option.CourseOptionId" />
-                                <label class="form-check-label fw-bold" for="option_@index">
-                                    @option.CourseType.TypeName
-                                </label>
-                            </div>
-
-                            <div class="pricing-section">
-                                <div class="row mb-2">
-                                    <div class="col-md-6">
-                                        <small class="text-muted">Default Full Course Price: <strong>QAR @option.FullCoursePrice.ToString("N2")</strong></small>
-                                    </div>
-                                    <div class="col-md-6">
-                                        <small class="text-muted">Default Half Course Price: <strong>QAR @option.HalfCoursePrice.ToString("N2")</strong></small>
-                                    </div>
-                                </div>
-
-                                <div class="row">
-                                    <div class="col-md-6">
-                                        <label class="form-label">Custom Full Course Price (QAR ):</label>
-                                        <input type="number" step="0.01" name="selectedOptions[@index].FullCoursePrice"
-                                               class="form-control course-price-input"
-                                               value="@option.FullCoursePrice"
-                                               placeholder="Enter custom price or use default"
-                                               data-val="true"
-                                               data-val-required="Full Course Price is required when selected."
-                                               data-val-range="Full Course Price must be positive."
-                                               data-val-range-min="0.01"
-                                               data-val-range-max="9999999" />
-                                        <span class="text-danger field-validation-error" data-valmsg-for="selectedOptions[@index].FullCoursePrice"></span>
-                                    </div>
-                                    <div class="col-md-6">
-                                        <label class="form-label">Custom Half Course Price (QAR ):</label>
-                                        <input type="number" step="0.01" name="selectedOptions[@index].HalfCoursePrice"
-                                               class="form-control course-price-input"
-                                               value="@option.HalfCoursePrice"
-                                               placeholder="Enter custom price or use default"
-                                               data-val="true"
-                                               data-val-required="Half Course Price is required when selected."
-                                               data-val-range="Half Course Price must be positive."
-                                               data-val-range-min="0.01"
-                                               data-val-range-max="9999999" />
-                                        <span class="text-danger field-validation-error" data-valmsg-for="selectedOptions[@index].HalfCoursePrice"></span>
-                                    </div>
-                                </div>
-
-                                <div class="row mt-2">
-                                    <div class="col-12">
-                                        <button type="button" class="btn btn-sm btn-outline-secondary reset-to-default" data-index="@index" data-full-price="@option.FullCoursePrice" data-half-price="@option.HalfCoursePrice">
-                                            Reset to Default Prices
-                                        </button>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                        index++;
-                    }
+                <div class="date-badge">
+                    <i class="fas fa-calendar me-2"></i>
+                    @DateTime.Now.ToString("MMM dd, yyyy")
                 </div>
             </div>
+        </div>
+
+        <!-- Error Alert -->
+        @if (!ViewData.ModelState.IsValid)
+        {
+            <div class="alert alert-danger" role="alert">
+                <div class="d-flex align-items-center">
+                    <i class="fas fa-exclamation-triangle me-2"></i>
+                    <strong>Please correct the following errors:</strong>
+                </div>
+                <ul class="mb-0 mt-2">
+                    @foreach (var error in ViewData.ModelState.Values.SelectMany(v => v.Errors))
+                    {
+                        <li>@error.ErrorMessage</li>
+                    }
+                </ul>
+            </div>
         }
+
+        <form asp-action="Create" method="post" id="quotationForm">
+            <!-- Company Information -->
+            <div class="form-card">
+                <div class="form-card-header">
+                    <h3 class="form-card-title">
+                        <i class="fas fa-building me-2"></i>Company Information
+                    </h3>
+                </div>
+                <div class="form-card-body">
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">
+                                Company Name <span class="required">*</span>
+                            </label>
+                            <input asp-for="CompanyName" class="form-control form-control-lg" required placeholder="Enter company name" />
+                            <span asp-validation-for="CompanyName" class="form-text text-danger"></span>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">
+                                Email Address <span class="required">*</span>
+                            </label>
+                            <input asp-for="Email" class="form-control form-control-lg" type="email" required placeholder="company@example.com" />
+                            <span asp-validation-for="Email" class="form-text text-danger"></span>
+                        </div>
+                        <div class="col-12 mb-3">
+                            <label class="form-label">
+                                Contact Number <span class="required">*</span>
+                            </label>
+                            <input asp-for="ContactDetails" class="form-control form-control-lg" required placeholder="Phone number " />
+                            <span asp-validation-for="ContactDetails" class="form-text text-danger"></span>
+                        </div>
+                        <div class="col-12 mb-3">
+                            <label class="form-label">
+                                Contact Person <span class="required">*</span>
+                            </label>
+                            <input asp-for="ContactPerson" class="form-control form-control-lg" required placeholder="Contact person name" />
+                            <span asp-validation-for="ContactPerson" class="form-text text-danger"></span>
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label">
+                                Notes <span class="text-muted">(Optional)</span>
+                            </label>
+                            <textarea asp-for="Notes" class="form-control" rows="3" placeholder="Add any special requirements or notes..."></textarea>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Course Selection -->
+            <div class="form-card">
+                <div class="form-card-header">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <h3 class="form-card-title">
+                            <i class="fas fa-graduation-cap me-2"></i>Course Selection & Configuration
+                        </h3>
+                        @* <div>
+                            <button type="button" class="btn btn-sm btn-outline-light me-2" id="expand-all">
+                                <i class="fas fa-expand me-1"></i>Expand All
+                            </button>
+                            <button type="button" class="btn btn-sm btn-outline-light" id="collapse-all">
+                                <i class="fas fa-compress me-1"></i>Collapse All
+                            </button>
+                        </div> *@
+                    </div>
+                </div>
+                <div class="form-card-body">
+                    <div class="alert alert-info border-0" style="background-color: #f8f9fa; border-left: 4px solid #3498db !important;">
+                        <i class="fas fa-info-circle me-2"></i>
+                        Select courses and customize pricing as needed. Student counts are optional but help with accurate quotations.
+                    </div>
+
+                    <!-- Course Accordion -->
+                    <div class="course-accordion" id="courseAccordion">
+                        @for (int courseIndex = 0; courseIndex < Model.CourseSelections.Count; courseIndex++)
+                        {
+                            var course = Model.CourseSelections[courseIndex];
+                            var collapseId = $"collapse{courseIndex}";
+                            var headingId = $"heading{courseIndex}";
+
+                            <div class="course-accordion-item">
+                                <button class="course-accordion-button collapsed w-100 d-flex justify-content-between align-items-center"
+                                        type="button" data-bs-toggle="collapse" data-bs-target="#@collapseId" aria-expanded="false" aria-controls="@collapseId">
+                                    <div class="d-flex align-items-center">
+                                        <i class="fas fa-car me-3"></i>
+                                        <span class="fw-semibold">@course.CourseName</span>
+                                        <span class="badge badge-secondary ms-3">@course.VehicleType</span>
+                                        <span class="badge badge-info ms-2">@course.CourseOptions.Count Options</span>
+                                    </div>
+                                    <div class="selected-count-badge d-none" id="selected-count-@courseIndex">
+                                        <span class="badge badge-success">
+                                            <i class="fas fa-check me-1"></i>
+                                            <span class="count">0</span> selected
+                                        </span>
+                                    </div>
+                                </button>
+                                <div id="@collapseId" class="collapse course-accordion-body" data-bs-parent="#courseAccordion">
+                                    <div class="row">
+                                        @for (int optionIndex = 0; optionIndex < course.CourseOptions.Count; optionIndex++)
+                                        {
+                                            var option = course.CourseOptions[optionIndex];
+                                            var globalIndex = $"{courseIndex}_{optionIndex}";
+
+                                            <div class="col-lg-6">
+                                                <div class="course-option-card" data-course="@courseIndex" data-option="@optionIndex">
+                                                    <!-- Hidden Fields -->
+                                                    <input type="hidden" asp-for="CourseSelections[courseIndex].CourseId" />
+                                                    <input type="hidden" asp-for="CourseSelections[courseIndex].CourseName" />
+                                                    <input type="hidden" asp-for="CourseSelections[courseIndex].VehicleType" />
+                                                    <input type="hidden" asp-for="CourseSelections[courseIndex].CourseOptions[optionIndex].CourseTypeId" />
+                                                    <input type="hidden" asp-for="CourseSelections[courseIndex].CourseOptions[optionIndex].CourseTypeName" />
+                                                    <input type="hidden" asp-for="CourseSelections[courseIndex].CourseOptions[optionIndex].OriginalFullCoursePrice" />
+                                                    <input type="hidden" asp-for="CourseSelections[courseIndex].CourseOptions[optionIndex].OriginalHalfCoursePrice" />
+
+                                                    <div class="course-option-header">
+                                                        <div class="form-check">
+                                                            <input type="checkbox"
+                                                                   asp-for="CourseSelections[courseIndex].CourseOptions[optionIndex].IsSelected"
+                                                                   class="form-check-input course-option-checkbox"
+                                                                   id="option_@globalIndex" />
+                                                            <label class="form-check-label course-option-title" for="option_@globalIndex">
+                                                                <i class="fas fa-star me-2 text-warning"></i>@option.CourseTypeName Course
+                                                            </label>
+                                                        </div>
+                                                    </div>
+                                                    <div class="pricing-section">
+                                                        <div class="row mb-3">
+                                                            <div class="col-6">
+                                                                <div class="price-display">
+                                                                    <div class="price-label">Default Full Price</div>
+                                                                    <div class="price-value">QAR @option.OriginalFullCoursePrice.ToString("N2")</div>
+                                                                </div>
+                                                            </div>
+                                                            <div class="col-6">
+                                                                <div class="price-display">
+                                                                    <div class="price-label">Default Half Price</div>
+                                                                    <div class="price-value">QAR @option.OriginalHalfCoursePrice.ToString("N2")</div>
+                                                                </div>
+                                                            </div>
+                                                        </div>
+                                                        <div class="row">
+                                                            <div class="col-6">
+                                                                <label class="form-label">Full Course Price (QAR)</label>
+                                                                <input type="number" step="0.01"
+                                                                       asp-for="CourseSelections[courseIndex].CourseOptions[optionIndex].FullCoursePrice"
+                                                                       class="form-control course-price-input" />
+                                                                <label class="form-label mt-2">Students Count</label>
+                                                                <input type="number"
+                                                                       asp-for="CourseSelections[courseIndex].CourseOptions[optionIndex].FullCourseStudentCount"
+                                                                       class="form-control student-count-input" min="0" placeholder="Optional" />
+                                                            </div>
+                                                            <div class="col-6">
+                                                                <label class="form-label">Half Course Price (QAR)</label>
+                                                                <input type="number" step="0.01"
+                                                                       asp-for="CourseSelections[courseIndex].CourseOptions[optionIndex].HalfCoursePrice"
+                                                                       class="form-control course-price-input" />
+                                                                <label class="form-label mt-2">Students Count</label>
+                                                                <input type="number"
+                                                                       asp-for="CourseSelections[courseIndex].CourseOptions[optionIndex].HalfCourseStudentCount"
+                                                                       class="form-control student-count-input" min="0" placeholder="Optional" />
+                                                            </div>
+                                                        </div>
+                                                        <div class="mt-3">
+                                                            <button type="button" class="btn btn-outline-secondary btn-sm reset-prices"
+                                                                    data-course="@courseIndex" data-option="@optionIndex"
+                                                                    data-full="@option.OriginalFullCoursePrice"
+                                                                    data-half="@option.OriginalHalfCoursePrice">
+                                                                <i class="fas fa-undo me-1"></i>Reset to Default
+                                                            </button>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        }
+                                    </div>
+                                </div>
+                            </div>
+                        }
+                    </div>
+                </div>
+            </div>
+
+            <!-- Summary Section -->
+            @* <div class="form-card d-none" id="selection-summary">
+                <div class="form-card-body summary-card">
+                    <h5 class="text-center mb-4 text-primary">
+                        <i class="fas fa-clipboard-list me-2"></i>Selection Summary
+                    </h5>
+                    <div class="row">
+                        <div class="col-md-4">
+                            <div class="summary-stat">
+                                <div class="summary-stat-value text-primary" id="total-selections">0</div>
+                                <div class="summary-stat-label">Selected Options</div>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="summary-stat">
+                                <div class="summary-stat-value text-info" id="total-students">0</div>
+                                <div class="summary-stat-label">Total Students</div>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="summary-stat">
+                                <div class="summary-stat-value text-success" id="estimated-total">QAR 0.00</div>
+                                <div class="summary-stat-label">Estimated Total</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div> *@
+
+            <!-- Action Buttons -->
+            <div class="form-card">
+                <div class="form-card-body">
+                    <div class="d-flex gap-3 justify-content-end">
+                        <a href="@Url.Action("List")" class="btn btn-outline-secondary btn-lg">
+                            <i class="fas fa-arrow-left me-2"></i>Cancel
+                        </a>
+                        <button type="submit" class="btn btn-primary btn-lg" id="submit-btn">
+                            <i class="fas fa-paper-plane me-2"></i>Create Quotation
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </form>
     </div>
 
-    <div class="d-flex gap-2">
-        <button type="submit" class="btn btn-primary">Submit Quotation</button>
-        <a href="@Url.Action("List")" class="btn btn-secondary">Cancel</a>
-    </div>
-</form>
-
-<style>
-    .course-option-container {
-        background-color: #f8f9fa;
-        transition: all 0.3s ease;
-    }
-
-        .course-option-container.selected {
-            background-color: #e3f2fd;
-            border-color: #2196f3 !important;
-        }
-
-    .pricing-section {
-        margin-left: 1.5rem;
-        opacity: 0.6;
-        transition: opacity 0.3s ease;
-    }
-
-        .pricing-section.enabled {
-            opacity: 1;
-        }
-
-    .course-price-input:disabled {
-        background-color: #e9ecef;
-    }
-
-    .card-header {
-        background-color: #343a40;
-        color: white;
-    }
-</style>
-
-@section Scripts {
-    <partial name="_ValidationScriptsPartial" />
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.6.0/jquery.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.0/js/bootstrap.bundle.min.js"></script>
     <script>
         $(document).ready(function () {
-            // Handle checkbox changes
-            $('.course-option-checkbox').change(function () {
-                var index = $(this).attr('name').match(/\d+/)[0];
-                var container = $(this).closest('.course-option-container');
-                var pricingSection = container.find('.pricing-section');
-                var priceInputs = $(`[name='selectedOptions[${index}].FullCoursePrice'], [name='selectedOptions[${index}].HalfCoursePrice']`);
-
-                if (this.checked) {
-                    container.addClass('selected');
-                    pricingSection.addClass('enabled');
-                    priceInputs.prop('disabled', false).attr('required', 'required');
-                } else {
-                    container.removeClass('selected');
-                    pricingSection.removeClass('enabled');
-                    priceInputs.prop('disabled', true).removeAttr('required');
-                    // Clear validation messages
-                    $(`[data-valmsg-for='selectedOptions[${index}].FullCoursePrice']`).text('');
-                    $(`[data-valmsg-for='selectedOptions[${index}].HalfCoursePrice']`).text('');
-                }
+            // Expand/Collapse all functionality
+            $('#expand-all').click(function() {
+                $('.accordion-collapse').addClass('show');
             });
 
-            // Handle reset to default prices
-            $('.reset-to-default').click(function () {
-                var index = $(this).data('index');
-                var fullPrice = $(this).data('full-price');
-                var halfPrice = $(this).data('half-price');
+            $('#collapse-all').click(function() {
+                $('.accordion-collapse').removeClass('show');
+            });
 
-                $(`[name='selectedOptions[${index}].FullCoursePrice']`).val(fullPrice);
-                $(`[name='selectedOptions[${index}].HalfCoursePrice']`).val(halfPrice);
+            // Handle checkbox changes
+            $('.course-option-checkbox').change(function () {
+                var card = $(this).closest('.course-option-card');
+                var pricingSection = card.find('.pricing-section');
+                var priceInputs = card.find('input[type="number"]');
+
+                if (this.checked) {
+                    card.addClass('selected');
+                    pricingSection.addClass('enabled');
+                    priceInputs.prop('disabled', false);
+                } else {
+                    card.removeClass('selected');
+                    pricingSection.removeClass('enabled');
+                    priceInputs.prop('disabled', true);
+                    card.find('.student-count-input').val('');
+                }
+
+                updateSummary();
+                updateSelectedCounts();
+            });
+
+            // Handle input changes
+            $('.course-price-input, .student-count-input').on('input', function () {
+                updateSummary();
+                highlightPriceChanges($(this).closest('.course-option-card'));
+            });
+
+            // Reset prices functionality
+            $('.reset-prices').click(function () {
+                var courseIndex = $(this).data('course');
+                var optionIndex = $(this).data('option');
+                var fullPrice = $(this).data('full');
+                var halfPrice = $(this).data('half');
+                var card = $(this).closest('.course-option-card');
+
+                card.find('input[name*="FullCoursePrice"]').val(fullPrice);
+                card.find('input[name*="HalfCoursePrice"]').val(halfPrice);
+
+                updateSummary();
+                highlightPriceChanges(card);
+            });
+
+            function updateSummary() {
+                var totalSelections = 0;
+                var totalStudents = 0;
+                var estimatedTotal = 0;
+
+                $('.course-option-checkbox:checked').each(function() {
+                    var card = $(this).closest('.course-option-card');
+                    var fullPrice = parseFloat(card.find('input[name*="FullCoursePrice"]').val()) || 0;
+                    var halfPrice = parseFloat(card.find('input[name*="HalfCoursePrice"]').val()) || 0;
+                    var fullStudents = parseInt(card.find('input[name*="FullCourseStudentCount"]').val()) || 0;
+                    var halfStudents = parseInt(card.find('input[name*="HalfCourseStudentCount"]').val()) || 0;
+
+                    totalSelections++;
+                    totalStudents += (fullStudents + halfStudents);
+                    estimatedTotal += (fullPrice * fullStudents) + (halfPrice * halfStudents);
+                });
+
+                $('#total-selections').text(totalSelections);
+                $('#total-students').text(totalStudents);
+                $('#estimated-total').text('QAR ' + estimatedTotal.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2}));
+
+                if (totalSelections > 0) {
+                    $('#selection-summary').removeClass('d-none');
+                } else {
+                    $('#selection-summary').addClass('d-none');
+                }
+            }
+
+            function updateSelectedCounts() {
+                $('.course-accordion-item').each(function(courseIndex) {
+                    var selectedCount = $(this).find('.course-option-checkbox:checked').length;
+                    var badge = $('#selected-count-' + courseIndex);
+
+                    if (selectedCount > 0) {
+                        badge.find('.count').text(selectedCount);
+                        badge.removeClass('d-none');
+                    } else {
+                        badge.addClass('d-none');
+                    }
+                });
+            }
+
+            function highlightPriceChanges(card) {
+                var fullPriceInput = card.find('input[name*="FullCoursePrice"]');
+                var halfPriceInput = card.find('input[name*="HalfCoursePrice"]');
+                var resetBtn = card.find('.reset-prices');
+
+                var currentFullPrice = parseFloat(fullPriceInput.val());
+                var currentHalfPrice = parseFloat(halfPriceInput.val());
+                var originalFullPrice = parseFloat(resetBtn.data('full'));
+                var originalHalfPrice = parseFloat(resetBtn.data('half'));
+
+                if (currentFullPrice !== originalFullPrice || currentHalfPrice !== originalHalfPrice) {
+                    fullPriceInput.css({ 'border-color': '#f39c12', 'background-color': '#fff9e6' });
+                    halfPriceInput.css({ 'border-color': '#f39c12', 'background-color': '#fff9e6' });
+                    resetBtn.removeClass('btn-outline-secondary').addClass('btn-warning');
+                } else {
+                    fullPriceInput.css({ 'border-color': '', 'background-color': '' });
+                    halfPriceInput.css({ 'border-color': '', 'background-color': '' });
+                    resetBtn.removeClass('btn-warning').addClass('btn-outline-secondary');
+                }
+            }
+
+            // Form validation
+            $('#quotationForm').submit(function (e) {
+                var selectedOptions = $('.course-option-checkbox:checked').length;
+
+                if (selectedOptions === 0) {
+                    e.preventDefault();
+                    alert('Please select at least one course option before submitting.');
+                    return false;
+                }
+
+                $('#submit-btn').prop('disabled', true).html('<i class="fas fa-spinner fa-spin me-2"></i>Creating Quotation...');
             });
 
             // Initialize the state
-            $('.course-option-checkbox').trigger('change');
-
-            // Client-side validation for at least one option
-            $('form').submit(function (e) {
-                if (!$('.course-option-checkbox:checked').length) {
-                    e.preventDefault();
-                    alert('At least one course option must be selected.');
-                    return false;
-                }
-
-                // Additional validation for selected options
-                var isValid = true;
-                $('.course-option-checkbox:checked').each(function() {
-                    var index = $(this).attr('name').match(/\d+/)[0];
-                    var fullPrice = parseFloat($(`[name='selectedOptions[${index}].FullCoursePrice']`).val());
-                    var halfPrice = parseFloat($(`[name='selectedOptions[${index}].HalfCoursePrice']`).val());
-
-                    if (isNaN(fullPrice) || fullPrice <= 0 || isNaN(halfPrice) || halfPrice <= 0) {
-                        isValid = false;
-                    }
-                });
-
-                if (!isValid) {
-                    e.preventDefault();
-                    alert('Please enter valid prices for all selected course options.');
-                    return false;
-                }
-            });
-
-            // Highlight price changes
-            $('.course-price-input').on('input', function() {
-                var container = $(this).closest('.course-option-container');
-                var index = $(this).attr('name').match(/\d+/)[0];
-                var resetBtn = container.find(`[data-index='${index}']`);
-
-                var currentFullPrice = parseFloat($(`[name='selectedOptions[${index}].FullCoursePrice']`).val());
-                var currentHalfPrice = parseFloat($(`[name='selectedOptions[${index}].HalfCoursePrice']`).val());
-                var defaultFullPrice = parseFloat(resetBtn.data('full-price'));
-                var defaultHalfPrice = parseFloat(resetBtn.data('half-price'));
-
-                if (currentFullPrice !== defaultFullPrice || currentHalfPrice !== defaultHalfPrice) {
-                    $(this).addClass('border-warning');
-                    resetBtn.removeClass('btn-outline-secondary').addClass('btn-warning');
-                } else {
-                    container.find('.course-price-input').removeClass('border-warning');
-                    resetBtn.removeClass('btn-warning').addClass('btn-outline-secondary');
-                }
+            $('.course-option-checkbox').each(function() {
+                $(this).trigger('change');
             });
         });
     </script>
-}
+</body>
+</html>

@@ -12,16 +12,16 @@ namespace QuotationSystem.Migrations
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
         {
-            migrationBuilder.DropColumn(
-                name: "Status",
-                table: "Quotations");
+            //migrationBuilder.DropColumn(
+            //    name: "Status",
+            //    table: "Quotations");
 
-            migrationBuilder.AddColumn<int>(
-                name: "QuotationStatusId",
-                table: "Quotations",
-                type: "int",
-                nullable: false,
-                defaultValue: 0);
+            //migrationBuilder.AddColumn<int>(
+            //    name: "QuotationStatusId",
+            //    table: "Quotations",
+            //    type: "int",
+            //    nullable: false,
+            //    defaultValue: 0);
 
             migrationBuilder.CreateTable(
                 name: "QuotationStatuses",

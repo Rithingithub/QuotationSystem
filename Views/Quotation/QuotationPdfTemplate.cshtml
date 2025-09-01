@@ -313,8 +313,8 @@
                     <th style="width: 12.5%;">Half Course</th>
                 </tr>
             </thead>
-            <tbody>
-                @foreach (var qc in Model.QuotationCourses)
+            @* <tbody>
+                @foreach (var qd in Model.QuotationDetails)
                 {
                     var actualFullPrice = qc.QuotationCoursePrice?.FullCoursePrice ?? qc.CourseOption.FullCoursePrice;
                     var actualHalfPrice = qc.QuotationCoursePrice?.HalfCoursePrice ?? qc.CourseOption.HalfCoursePrice;
@@ -368,7 +368,7 @@
                         <td class="price-cell">QR @actualHalfPrice.ToString("N0")</td>
                     </tr>
                 }
-            </tbody>
+            </tbody> *@
         </table>
 
         <div class="notes-section">

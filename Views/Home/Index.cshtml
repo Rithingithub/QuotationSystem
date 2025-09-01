@@ -287,10 +287,13 @@
                                 <span class="info-value">@q.User.Name</span>
                             </div>
                             <div class="info-row">
-                                <span class="info-label">Contact</span>
+                                <span class="info-label">Contact Person</span>
+                                <span class="info-value">@q.ContactPerson</span>
+                            </div>
+                            <div class="info-row">
+                                <span class="info-label">Contact Number</span>
                                 <span class="info-value">@q.ContactDetails</span>
                             </div>
-
                             <div class="info-row">
                                 <span class="info-label">Email</span>
                                 <span class="info-value">@q.Email</span>
@@ -307,18 +310,17 @@
                                 <div class="info-label mb-2">
                                     <i class="fas fa-graduation-cap me-2"></i>Requested Courses
                                 </div>
-                                @foreach (var course in q.QuotationCourses)
+                                @foreach (var detail in q.QuotationDetails)
                                 {
-                                    var option = course.CourseOption;
                                     <div class="course-item">
                                         <div class="course-name">
-                                            @option.Course.CourseName
-                                            <small class="text-muted">(@option.Course.VehicleType)</small>
+                                            @detail.Course.CourseName
+                                            <small class="text-muted">(@detail.Course.VehicleType)</small>
                                         </div>
                                         <div class="course-details">
-                                            <strong>@option.CourseType.TypeName</strong><br>
-                                            <span class="price-tag">Full: QAR @option.FullCoursePrice</span>
-                                            <span class="price-tag">Half: QAR @option.HalfCoursePrice</span>
+                                            <strong>@detail.CourseType.TypeName</strong><br>
+                                            <span class="price-tag">Full: QAR @detail.FullCoursePrice</span>
+                                            <span class="price-tag">Half: QAR @detail.HalfCoursePrice</span>
                                         </div>
                                     </div>
                                 }

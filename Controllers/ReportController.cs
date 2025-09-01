@@ -41,14 +41,12 @@ namespace QuotationSystem.Controllers
             var quotation = _context.Quotations
                 .Where(q => q.QuotationId == quotationId)
                 .Include(q => q.User)
-                .Include(q => q.QuotationCourses)
-                    .ThenInclude(qc => qc.CourseOption)
-                        .ThenInclude(co => co.Course)
-                .Include(q => q.QuotationCourses)
-                    .ThenInclude(qc => qc.CourseOption)
-                        .ThenInclude(co => co.CourseType)
-                .Include(q => q.QuotationCourses)
-                    .ThenInclude(qc => qc.QuotationCoursePrice)
+                .Include(q => q.QuotationDetails)
+                    .ThenInclude(qc => qc.Course)
+                .Include(q => q.QuotationDetails)
+                    .ThenInclude(qc => qc.CourseType)
+                //.Include(q => q.QuotationDetails)
+                //    .ThenInclude(qc => qc.QuotationCoursePrice)
                 .FirstOrDefault();
 
             if (quotation == null)
@@ -72,28 +70,28 @@ namespace QuotationSystem.Controllers
             dt.Columns.Add("HalfCoursePrice", typeof(decimal));
             dt.Columns.Add("IsCustomPrice", typeof(bool));
 
-            foreach (var qc in quotation.QuotationCourses)
-            {
-                var fullPrice = qc.QuotationCoursePrice?.FullCoursePrice ?? qc.CourseOption.FullCoursePrice;
-                var halfPrice = qc.QuotationCoursePrice?.HalfCoursePrice ?? qc.CourseOption.HalfCoursePrice;
-                var isCustom = qc.QuotationCoursePrice?.IsCustomPrice ?? false;
+            //foreach (var qc in quotation.QuotationCourses)
+            //{
+            //    var fullPrice = qc.QuotationCoursePrice?.FullCoursePrice ?? qc.CourseOption.FullCoursePrice;
+            //    var halfPrice = qc.QuotationCoursePrice?.HalfCoursePrice ?? qc.CourseOption.HalfCoursePrice;
+            //    var isCustom = qc.QuotationCoursePrice?.IsCustomPrice ?? false;
 
-                dt.Rows.Add(
-                    quotation.QuotationId,
-                    quotation.CompanyName,
-                    quotation.ContactDetails,
-                    quotation.Email,
-                    quotation.Status,
-                    quotation.CreatedAt,
-                    quotation.User?.Name,
-                    qc.CourseOption.Course.CourseName,
-                    qc.CourseOption.Course.VehicleType,
-                    qc.CourseOption.CourseType.TypeName,
-                    fullPrice,
-                    halfPrice,
-                    isCustom
-                );
-            }
+            //    dt.Rows.Add(
+            //        quotation.QuotationId,
+            //        quotation.CompanyName,
+            //        quotation.ContactDetails,
+            //        quotation.Email,
+            //        quotation.Status,
+            //        quotation.CreatedAt,
+            //        quotation.User?.Name,
+            //        qc.CourseOption.Course.CourseName,
+            //        qc.CourseOption.Course.VehicleType,
+            //        qc.CourseOption.CourseType.TypeName,
+            //        fullPrice,
+            //        halfPrice,
+            //        isCustom
+            //    );
+            //}
 
             // Render report using AspNetCore.Reporting
             var report = new LocalReport();
@@ -127,14 +125,12 @@ namespace QuotationSystem.Controllers
             var quotation = await _context.Quotations
                 .Where(q => q.QuotationId == quotationId)
                 .Include(q => q.User)
-                .Include(q => q.QuotationCourses)
-                    .ThenInclude(qc => qc.CourseOption)
-                        .ThenInclude(co => co.Course)
-                .Include(q => q.QuotationCourses)
-                    .ThenInclude(qc => qc.CourseOption)
-                        .ThenInclude(co => co.CourseType)
-                .Include(q => q.QuotationCourses)
-                    .ThenInclude(qc => qc.QuotationCoursePrice)
+                .Include(q => q.QuotationDetails)
+                    .ThenInclude(qc => qc.Course)
+                .Include(q => q.QuotationDetails)
+                    .ThenInclude(qc => qc.CourseType)
+                //.Include(q => q.QuotationCourses)
+                //    .ThenInclude(qc => qc.QuotationCoursePrice)
                 .FirstOrDefaultAsync();
 
             if (quotation == null)

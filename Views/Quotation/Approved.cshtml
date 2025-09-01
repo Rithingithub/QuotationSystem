@@ -32,12 +32,12 @@
                     <td>@q.Email</td>
                     <td>@q.ContactDetails</td>
                     <td>
-                        @foreach (var qc in q.QuotationCourses)
+                        @foreach (var qd in q.QuotationDetails)
                         {
                             <div>
-                                @qc.CourseOption.Course.CourseName
-                                - @qc.CourseOption.CourseType.TypeName
-                                - Full: QAR @qc.CourseOption.FullCoursePrice, Half: QAR @qc.CourseOption.HalfCoursePrice
+                                @qd.Course.CourseName
+                                - @qd.CourseType.TypeName
+                                - Full: QAR @qd.FullCoursePrice, Half: QAR @qd.HalfCoursePrice
                             </div>
                         }
                     </td>
