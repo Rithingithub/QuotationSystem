@@ -21,12 +21,10 @@ namespace QuotationSystem.Controllers
             IQueryable<Quotation> quotationsQuery = _context.Quotations
                 .Include(q => q.User)
                 .Include(q => q.Status) // NEW: load status
-                .Include(q => q.QuotationCourses)
-                    .ThenInclude(qc => qc.CourseOption)
-                        .ThenInclude(co => co.Course)
-                .Include(q => q.QuotationCourses)
-                    .ThenInclude(qc => qc.CourseOption)
-                        .ThenInclude(co => co.CourseType);
+                .Include(q => q.QuotationDetails)
+                    .ThenInclude(qd => qd.Course)
+                .Include(q => q.QuotationDetails)
+                    .ThenInclude(qd => qd.CourseType);
 
             // Filter based on role
             if (userRole == "Admin")
