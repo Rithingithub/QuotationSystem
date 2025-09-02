@@ -566,17 +566,6 @@
             // Check if any options are selected for this course
             var hasSelected = content.find('.course-option-checkbox:checked').length > 0;
 
-            // Always allow toggling if there are selected items, or if it's currently closed
-            // if (!content.hasClass('show') || hasSelected) {
-            //     content.toggleClass('show');
-
-            //     if (content.hasClass('show')) {
-            //         icon.removeClass('fa-chevron-down').addClass('fa-chevron-up');
-            //     } else {
-            //         icon.removeClass('fa-chevron-up').addClass('fa-chevron-down');
-            //     }
-            // }
-
             content.toggleClass('show');
 
         }
