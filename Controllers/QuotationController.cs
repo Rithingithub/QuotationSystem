@@ -148,6 +148,188 @@ namespace QuotationSystem.Controllers
             return RedirectToAction("List");
         }
 
+        [HttpGet]
+        public IActionResult Edit(int id)
+        {
+            var currentUser = GetCurrentUser();
+            var userRole = GetCurrentUserRole();
+
+            if (currentUser == null)
+            {
+                return RedirectToAction("Login", "Account");
+            }
+
+            var quotation = _context.Quotations
+                .Include(q => q.QuotationDetails)
+                    .ThenInclude(qd => qd.Course)
+                .Include(q => q.QuotationDetails)
+                    .ThenInclude(qd => qd.CourseType)
+                .FirstOrDefault(q => q.QuotationId == id && (q.QuotationStatusId == 1 || q.QuotationStatusId == 3));
+
+            if (quotation == null)
+            {
+                TempData["ErrorMessage"] = "Quotation not found or not editable.";
+                return RedirectToAction("List");
+            }
+
+            // Role-based access control
+            if (userRole == "Sales" && quotation.UserId != currentUser.UserId)
+            {
+                TempData["ErrorMessage"] = "You don't have permission to edit this quotation.";
+                return RedirectToAction("List");
+            }
+
+            var courses = _context.Courses
+                .Include(c => c.CourseOptions)
+                    .ThenInclude(o => o.CourseType)
+                .ToList();
+
+            var viewModel = new CreateQuotationViewModel
+            {
+                QuotationId = quotation.QuotationId,
+                CompanyName = quotation.CompanyName,
+                ContactDetails = quotation.ContactDetails,
+                ContactPerson = quotation.ContactPerson,
+                Email = quotation.Email,
+                Notes = quotation.Notes,
+                AdminNotes = quotation.AdminNotes,
+                CourseSelections = courses.Select(c => new CourseSelectionViewModel
+                {
+                    CourseId = c.CourseId,
+                    CourseName = c.CourseName,
+                    VehicleType = c.VehicleType,
+                    CourseOptions = c.CourseOptions.Select(co => new CourseOptionSelectionViewModel
+                    {
+                        CourseTypeId = co.CourseTypeId,
+                        CourseTypeName = co.CourseType.TypeName,
+                        FullCoursePrice = co.FullCoursePrice,
+                        HalfCoursePrice = co.HalfCoursePrice,
+                        OriginalFullCoursePrice = co.FullCoursePrice,
+                        OriginalHalfCoursePrice = co.HalfCoursePrice,
+                        IsSelected = quotation.QuotationDetails.Any(qd => qd.CourseId == c.CourseId && qd.CourseTypeId == co.CourseTypeId),
+                        FullCourseStudentCount = quotation.QuotationDetails
+                            .FirstOrDefault(qd => qd.CourseId == c.CourseId && qd.CourseTypeId == co.CourseTypeId)?.FullCourseStudentCount ?? 0,
+                        HalfCourseStudentCount = quotation.QuotationDetails
+                            .FirstOrDefault(qd => qd.CourseId == c.CourseId && qd.CourseTypeId == co.CourseTypeId)?.HalfCourseStudentCount ?? 0
+                    }).ToList()
+                }).ToList()
+            };
+
+            return View("Edit", viewModel);
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> Edit(CreateQuotationViewModel model)
+        {
+            var userId = GetCurrentUser();
+            var userRole = GetCurrentUserRole();
+
+            if (userId == null)
+                return RedirectToAction("Login", "Account");
+
+            var quotation = await _context.Quotations
+                .Include(q => q.QuotationDetails)
+                .FirstOrDefaultAsync(q => q.QuotationId == model.QuotationId && (q.QuotationStatusId == 1 || q.QuotationStatusId == 3));
+
+            if (quotation == null)
+            {
+                TempData["ErrorMessage"] = "Quotation not found or not editable.";
+                return RedirectToAction("List");
+            }
+
+            if (userRole == "Sales" && quotation.UserId != userId.UserId)
+            {
+                TempData["ErrorMessage"] = "You don't have permission to edit this quotation.";
+                return RedirectToAction("List");
+            }
+
+            // Validate at least one option is selected
+            var selectedOptions = model.CourseSelections
+                .SelectMany(cs => cs.CourseOptions.Where(co => co.IsSelected))
+                .ToList();
+
+            if (!selectedOptions.Any())
+            {
+                ModelState.AddModelError("", "At least one course option must be selected.");
+            }
+
+            // Validate selected options
+            foreach (var option in selectedOptions)
+            {
+                if (option.FullCoursePrice <= 0 || option.HalfCoursePrice <= 0)
+                {
+                    ModelState.AddModelError("", $"Prices must be positive for all selected options.");
+                }
+            }
+
+            if (!ModelState.IsValid)
+            {
+                var courses = _context.Courses
+                    .Include(c => c.CourseOptions)
+                        .ThenInclude(o => o.CourseType)
+                    .ToList();
+
+                model.CourseSelections = courses.Select(c => new CourseSelectionViewModel
+                {
+                    CourseId = c.CourseId,
+                    CourseName = c.CourseName,
+                    VehicleType = c.VehicleType,
+                    CourseOptions = c.CourseOptions.Select(co => new CourseOptionSelectionViewModel
+                    {
+                        CourseTypeId = co.CourseTypeId,
+                        CourseTypeName = co.CourseType.TypeName,
+                        FullCoursePrice = co.FullCoursePrice,
+                        HalfCoursePrice = co.HalfCoursePrice,
+                        OriginalFullCoursePrice = co.FullCoursePrice,
+                        OriginalHalfCoursePrice = co.HalfCoursePrice
+                    }).ToList()
+                }).ToList();
+
+                return View(model);
+            }
+
+            // Update quotation
+            quotation.CompanyName = model.CompanyName;
+            quotation.ContactDetails = model.ContactDetails;
+            quotation.ContactPerson = model.ContactPerson;
+            quotation.Email = model.Email;
+            quotation.Notes = model.Notes;
+            quotation.QuotationStatusId = 1; // Set back to pending
+            quotation.ReviewedAt = null;
+            quotation.AdminNotes = null;
+
+            // Remove existing details
+            _context.QuotationDetails.RemoveRange(quotation.QuotationDetails);
+
+            // Add new quotation details
+            foreach (var courseSelection in model.CourseSelections)
+            {
+                foreach (var option in courseSelection.CourseOptions.Where(co => co.IsSelected))
+                {
+                    var quotationDetail = new QuotationDetail
+                    {
+                        QuotationId = quotation.QuotationId,
+                        CourseId = courseSelection.CourseId,
+                        CourseTypeId = option.CourseTypeId,
+                        FullCoursePrice = option.FullCoursePrice ?? 0,
+                        HalfCoursePrice = option.HalfCoursePrice ?? 0,
+                        IsCustomPrice = option.FullCoursePrice != option.OriginalFullCoursePrice ||
+                                       option.HalfCoursePrice != option.OriginalHalfCoursePrice,
+                        FullCourseStudentCount = option.FullCourseStudentCount,
+                        HalfCourseStudentCount = option.HalfCourseStudentCount,
+                        CreatedAt = DateTime.Now
+                    };
+
+                    _context.QuotationDetails.Add(quotationDetail);
+                }
+            }
+
+            await _context.SaveChangesAsync();
+            TempData["SuccessMessage"] = "Quotation updated successfully and sent for admin approval.";
+            return RedirectToAction("List");
+        }
+
         public IActionResult List()
         {
             var userId = GetCurrentUser();
@@ -192,7 +374,6 @@ namespace QuotationSystem.Controllers
             return View(pendingQuotations);
         }
 
-        // New method for approved quotations
         public IActionResult Approved()
         {
             var currentUser = GetCurrentUser();
@@ -204,7 +385,7 @@ namespace QuotationSystem.Controllers
             }
 
             IQueryable<Quotation> query = _context.Quotations
-                .Where(q => q.QuotationStatusId == 2) // Approved status
+                .Where(q => q.QuotationStatusId == 2)
                 .Include(q => q.User)
                 .Include(q => q.Status)
                 .Include(q => q.QuotationDetails)
@@ -212,12 +393,10 @@ namespace QuotationSystem.Controllers
                 .Include(q => q.QuotationDetails)
                     .ThenInclude(qd => qd.CourseType);
 
-            // Role-based filtering
             if (userRole == "Sales")
             {
                 query = query.Where(q => q.UserId == currentUser.UserId);
             }
-            // Admin can see all approved quotations (no additional filter needed)
 
             var approvedQuotations = query
                 .OrderByDescending(q => q.ReviewedAt ?? q.CreatedAt)
@@ -229,7 +408,6 @@ namespace QuotationSystem.Controllers
             return View(approvedQuotations);
         }
 
-        // New method for declined quotations
         public IActionResult Declined()
         {
             var currentUser = GetCurrentUser();
@@ -241,7 +419,7 @@ namespace QuotationSystem.Controllers
             }
 
             IQueryable<Quotation> query = _context.Quotations
-                .Where(q => q.QuotationStatusId == 3) // Declined status
+                .Where(q => q.QuotationStatusId == 3)
                 .Include(q => q.User)
                 .Include(q => q.Status)
                 .Include(q => q.QuotationDetails)
@@ -249,12 +427,10 @@ namespace QuotationSystem.Controllers
                 .Include(q => q.QuotationDetails)
                     .ThenInclude(qd => qd.CourseType);
 
-            // Role-based filtering
             if (userRole == "Sales")
             {
                 query = query.Where(q => q.UserId == currentUser.UserId);
             }
-            // Admin can see all declined quotations (no additional filter needed)
 
             var declinedQuotations = query
                 .OrderByDescending(q => q.ReviewedAt ?? q.CreatedAt)
@@ -266,7 +442,6 @@ namespace QuotationSystem.Controllers
             return View(declinedQuotations);
         }
 
-        // New method for pending quotations (Sales users can see their pending quotations)
         public IActionResult Pending()
         {
             var currentUser = GetCurrentUser();
@@ -278,7 +453,7 @@ namespace QuotationSystem.Controllers
             }
 
             IQueryable<Quotation> query = _context.Quotations
-                .Where(q => q.QuotationStatusId == 1) // Pending status
+                .Where(q => q.QuotationStatusId == 1)
                 .Include(q => q.User)
                 .Include(q => q.Status)
                 .Include(q => q.QuotationDetails)
@@ -286,12 +461,10 @@ namespace QuotationSystem.Controllers
                 .Include(q => q.QuotationDetails)
                     .ThenInclude(qd => qd.CourseType);
 
-            // Role-based filtering
             if (userRole == "Sales")
             {
                 query = query.Where(q => q.UserId == currentUser.UserId);
             }
-            // Admin can see all pending quotations (handled in Review action)
 
             var pendingQuotations = query
                 .OrderByDescending(q => q.CreatedAt)
@@ -300,7 +473,6 @@ namespace QuotationSystem.Controllers
             ViewBag.UserRole = userRole;
             ViewBag.TotalCount = pendingQuotations.Count;
 
-            // If admin, redirect to Review page
             if (userRole == "Admin")
             {
                 return RedirectToAction("Review");
@@ -329,12 +501,10 @@ namespace QuotationSystem.Controllers
                     .ThenInclude(qd => qd.CourseType)
                 .Where(q => q.QuotationId == id);
 
-            // Role-based access control
             if (userRole == "Sales")
             {
                 quotationQuery = quotationQuery.Where(q => q.UserId == currentUser.UserId);
             }
-            // Admin can access any quotation
 
             var quotation = quotationQuery.FirstOrDefault();
 
