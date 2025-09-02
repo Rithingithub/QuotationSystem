@@ -43,7 +43,7 @@
                     </button>
                     <div class="navbar-collapse collapse d-sm-inline-flex justify-content-between">
                         <ul class="navbar-nav flex-grow-1">
-                            @if (isLoggedIn)
+                            @* @if (isLoggedIn)
                             {
                                 <li class="nav-item">
                                     <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="Index">Home</a>
@@ -54,7 +54,7 @@
                                 <li class="nav-item">
                                     <a class="nav-link text-dark" asp-area="" asp-controller="Quotation" asp-action="Create">Create Quotation</a>
                                 </li>
-                            }
+                            } *@
                         </ul>
 
                         <ul class="navbar-nav">
@@ -69,16 +69,24 @@
                                         }
                                     </a>
                                     <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="accountDropdown">
+                                        <li><a class="dropdown-item" asp-controller="Quotation" asp-action="Create">Create Quotations</a></li>
                                         @if (role == "Admin")
                                         {
                                             <li><a class="dropdown-item" asp-controller="Quotation" asp-action="Review">Review Quotations</a></li>
-                                            <li><a class="dropdown-item" asp-controller="Quotation" asp-action="Approved">Approved Quotations</a></li>
+                                            <li><a class="dropdown-item" asp-controller="Quotation" asp-action="Approved">Approved </a></li>
+                                            <li><a class="dropdown-item" asp-controller="Quotation" asp-action="Declined">Declined </a></li>
                                             <li><a class="dropdown-item" asp-controller="Account" asp-action="Register">Register User</a></li>
                                             <li><hr class="dropdown-divider" /></li>
                                         }
-                                        <li><a class="dropdown-item" asp-controller="Quotation" asp-action="List">My Quotations</a></li>
-                                        <li><a class="dropdown-item" asp-controller="Enquiry" asp-action="AdminView">View Enquiries</a></li>
-                                        <li><hr class="dropdown-divider" /></li>
+                                        @if (role == "Sales")
+                                        {
+                                            <li><a class="dropdown-item" asp-controller="Quotation" asp-action="List">My Quotations</a></li>
+                                            <li><a class="dropdown-item" asp-controller="Quotation" asp-action="Approved">Approved </a></li>
+                                            <li><a class="dropdown-item" asp-controller="Quotation" asp-action="Declined">Declined </a></li>
+                                            <li><a class="dropdown-item" asp-controller="Quotation" asp-action="Pending">Pending </a></li>
+                                            @* <li><a class="dropdown-item" asp-controller="Enquiry" asp-action="AdminView">View Enquiries</a></li> *@
+                                            <li><hr class="dropdown-divider" /></li>
+                                        }
                                         <li><a class="dropdown-item" asp-controller="Account" asp-action="Logout">Logout</a></li>
                                     </ul>
                                 </li>
