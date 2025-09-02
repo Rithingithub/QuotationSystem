@@ -4,6 +4,7 @@ namespace QuotationSystem.Models
 {
     public class CreateQuotationViewModel
     {
+        public int? QuotationId { get; set; } // Added for edit functionality
         [Required]
         public string CompanyName { get; set; }
         [Required]
@@ -13,6 +14,7 @@ namespace QuotationSystem.Models
         [EmailAddress]
         public string Email { get; set; }
         public string? Notes { get; set; }
+        public string? AdminNotes { get; set; } // Added to display decline reasons
 
         public List<CourseSelectionViewModel> CourseSelections { get; set; } = new List<CourseSelectionViewModel>();
     }
