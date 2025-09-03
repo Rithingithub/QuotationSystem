@@ -519,9 +519,13 @@
                                                             <input type="number" step="0.01"
                                                                    asp-for="CourseSelections[courseIndex].CourseOptions[optionIndex].FullCoursePrice"
                                                                    class="form-control form-control-sm course-price-input" placeholder="Price" />
+                                                            <div class="original-price">Student Count :</div>
                                                             <input type="number"
                                                                    asp-for="CourseSelections[courseIndex].CourseOptions[optionIndex].FullCourseStudentCount"
                                                                    class="form-control form-control-sm student-count-input mt-1"
+                                                                   min="1"
+                                                                   value="1"
+                                                                   placeholder="Students" />
                                                         </div>
                                                         <div class="price-group">
                                                             <div class="price-label">Half Course</div>
@@ -529,9 +533,12 @@
                                                             <input type="number" step="0.01"
                                                                    asp-for="CourseSelections[courseIndex].CourseOptions[optionIndex].HalfCoursePrice"
                                                                    class="form-control form-control-sm course-price-input" placeholder="Price" />
+                                                            <div class="original-price">Student Count :</div>
                                                             <input type="number"
                                                                    asp-for="CourseSelections[courseIndex].CourseOptions[optionIndex].HalfCourseStudentCount"
-                                                                   class="form-control form-control-sm student-count-input mt-1" min="0" placeholder="Students" />
+                                                                   class="form-control form-control-sm student-count-input-halfcourse mt-1"
+                                                                   min="0"
+                                                                   placeholder="Students" />
                                                         </div>
                                                     </div>
                                                     <div class="mt-2 text-center">
@@ -584,6 +591,13 @@
                     pricingSection.css({'opacity': '1', 'pointer-events': 'auto'});
                     priceInputs.prop('disabled', false);
 
+                    // Set default values for student counts if they're empty
+                    // courseOption.find('.student-count-input').each(function() {
+                    //     if (!$(this).val() || $(this).val() == '0') {
+                    //         $(this).val('1');
+                    //     }
+                    // });
+
                     // Auto-expand the course section
                     if (!courseContent.hasClass('show')) {
                         toggleCourse(courseIndex);
@@ -592,7 +606,9 @@
                     courseOption.removeClass('selected');
                     pricingSection.css({'opacity': '0.5', 'pointer-events': 'none'});
                     priceInputs.prop('disabled', true);
-                    courseOption.find('.student-count-input').val('');
+
+                    // Reset student count inputs to default value instead of clearing them
+                    courseOption.find('.student-count-input').val('1');
 
                     // Check if any other options in this course are selected
                     var otherSelected = courseContent.find('.course-option-checkbox:checked').length;

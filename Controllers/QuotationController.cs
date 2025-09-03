@@ -43,7 +43,9 @@ namespace QuotationSystem.Controllers
                         FullCoursePrice = co.FullCoursePrice,
                         HalfCoursePrice = co.HalfCoursePrice,
                         OriginalFullCoursePrice = co.FullCoursePrice,
-                        OriginalHalfCoursePrice = co.HalfCoursePrice
+                        OriginalHalfCoursePrice = co.HalfCoursePrice,
+                        FullCourseStudentCount = 1, // Explicitly set default to 1
+                        HalfCourseStudentCount = 0,  // Explicitly set default to 0
                     }).ToList()
                 }).ToList()
             };
@@ -208,9 +210,9 @@ namespace QuotationSystem.Controllers
                         OriginalHalfCoursePrice = co.HalfCoursePrice,
                         IsSelected = quotation.QuotationDetails.Any(qd => qd.CourseId == c.CourseId && qd.CourseTypeId == co.CourseTypeId),
                         FullCourseStudentCount = quotation.QuotationDetails
-                            .FirstOrDefault(qd => qd.CourseId == c.CourseId && qd.CourseTypeId == co.CourseTypeId)?.FullCourseStudentCount ?? 0,
+                            .FirstOrDefault(qd => qd.CourseId == c.CourseId && qd.CourseTypeId == co.CourseTypeId)?.FullCourseStudentCount ?? 1, // Default to 1 if null
                         HalfCourseStudentCount = quotation.QuotationDetails
-                            .FirstOrDefault(qd => qd.CourseId == c.CourseId && qd.CourseTypeId == co.CourseTypeId)?.HalfCourseStudentCount ?? 0
+                            .FirstOrDefault(qd => qd.CourseId == c.CourseId && qd.CourseTypeId == co.CourseTypeId)?.HalfCourseStudentCount ?? 0  // Default to 1 if null
                     }).ToList()
                 }).ToList()
             };
