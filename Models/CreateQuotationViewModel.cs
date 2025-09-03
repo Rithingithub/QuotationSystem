@@ -40,11 +40,11 @@ namespace QuotationSystem.Models
         public decimal? HalfCoursePrice { get; set; }
 
         // Nullable student counts
-        [Range(0, int.MaxValue, ErrorMessage = "Student count cannot be negative.")]
-        public int? FullCourseStudentCount { get; set; }
+        [Range(1, int.MaxValue, ErrorMessage = "Student count cannot be negative.")]
+        public int? FullCourseStudentCount { get; set; } = 1;
 
-        [Range(0, int.MaxValue, ErrorMessage = "Student count cannot be negative.")]
-        public int? HalfCourseStudentCount { get; set; }
+        [Range(1, int.MaxValue, ErrorMessage = "Student count cannot be negative.")]
+        public int? HalfCourseStudentCount { get; set; } = 1;
 
         // Original prices for comparison
         public decimal OriginalFullCoursePrice { get; set; }

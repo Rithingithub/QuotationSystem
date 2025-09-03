@@ -19,31 +19,6 @@ public class AppDbContext : DbContext
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
-        // Comment out or remove if not using QuotationCourse
-        // modelBuilder.Entity<QuotationCoursePrice>()
-        //     .HasOne(qcp => qcp.QuotationCourse)
-        //     .WithOne(qc => qc.QuotationCoursePrice)
-        //     .HasForeignKey<QuotationCoursePrice>(qcp => qcp.QuotationCourseId)
-        //     .OnDelete(DeleteBehavior.Cascade);
-        // modelBuilder.Entity<QuotationCoursePrice>()
-        //     .Property(qcp => qcp.FullCoursePrice)
-        //     .HasPrecision(18, 2);
-        // modelBuilder.Entity<QuotationCoursePrice>()
-        //     .Property(qcp => qcp.HalfCoursePrice)
-        //     .HasPrecision(18, 2);
-
-        // modelBuilder.Entity<QuotationCourse>()
-        //     .HasOne(qc => qc.Quotation)
-        //     .WithMany(q => q.QuotationCourses)
-        //     .HasForeignKey(qc => qc.QuotationId)
-        //     .OnDelete(DeleteBehavior.Cascade);
-
-        // modelBuilder.Entity<QuotationCourse>()
-        //     .HasOne(qc => qc.CourseOption)
-        //     .WithMany()
-        //     .HasForeignKey(qc => qc.CourseOptionId)
-        //     .OnDelete(DeleteBehavior.Restrict);
-
         modelBuilder.Entity<Notification>()
             .HasOne(n => n.User)
             .WithMany()

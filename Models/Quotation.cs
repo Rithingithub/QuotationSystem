@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations.Schema;
 
 namespace QuotationSystem.Models
 {
@@ -16,6 +17,7 @@ namespace QuotationSystem.Models
         [EmailAddress]
         public string Email { get; set; }
         [Required]
+        [ForeignKey("Status")]
         public int QuotationStatusId { get; set; } = 1; // default to "Pending"
 
         public string? Notes { get; set; }
