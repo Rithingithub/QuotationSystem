@@ -13,48 +13,10 @@ namespace QuotationSystem.Controllers
 
         public IActionResult Index()
         {
-            var userId = GetCurrentUserId();
-            var userName = GetCurrentUserName();
-            var userRole = GetCurrentUserRole();
-
-            // Get quotations with related Status
-            IQueryable<Quotation> quotationsQuery = _context.Quotations
-                .Include(q => q.User)
-                .Include(q => q.Status) // NEW: load status
-                .Include(q => q.QuotationDetails)
-                    .ThenInclude(qd => qd.Course)
-                .Include(q => q.QuotationDetails)
-                    .ThenInclude(qd => qd.CourseType);
-
-            // Filter based on role
-            if (userRole == "Admin")
-            {
-                // Admin can see all approved quotations
-                quotationsQuery = quotationsQuery.Where(q => q.QuotationStatusId == 2); // Approved
-            }
-            else if (userRole == "Sales")
-            {
-                // Sales can see their own quotations (all statuses) and approved quotations from others
-                quotationsQuery = quotationsQuery.Where(q =>
-                    q.UserId == userId || q.QuotationStatusId == 2);
-            }
-            else
-            {
-                // Default: only approved quotations
-                quotationsQuery = quotationsQuery.Where(q => q.QuotationStatusId == 2);
-            }
-
-            var quotations = quotationsQuery
-                .OrderByDescending(q => q.CreatedAt)
-                .ToList();
-
-            // Pass additional data to view
-            ViewBag.TotalQuotations = quotations.Count;
-            ViewBag.UserQuotations = quotations.Count(q => q.UserId == userId);
-            ViewBag.PendingQuotations = _context.Quotations
-                .Count(q => q.QuotationStatusId == 1 && q.UserId == userId); // Pending
-
-            return View(quotations);
+            ViewBag.UserId = GetCurrentUserId();
+            ViewBag.UserName = GetCurrentUserName();
+            ViewBag.UserRole = GetCurrentUserRole();
+            return View();
         }
 
         public IActionResult Privacy()
@@ -68,37 +30,95 @@ namespace QuotationSystem.Controllers
             return View(new ErrorViewModel { RequestId = Activity.Current?.Id ?? HttpContext.TraceIdentifier });
         }
 
-        // Dashboard data for AJAX calls
+        // Get sales stats for admin dashboard
         [HttpGet]
-        public IActionResult GetDashboardData()
+        public IActionResult GetSalesStats()
         {
-            var userId = GetCurrentUserId();
             var userRole = GetCurrentUserRole();
-
-            var data = new
+            if (userRole != "Admin")
             {
-                totalQuotations = _context.Quotations.Count(),
-                userQuotations = _context.Quotations.Count(q => q.UserId == userId),
-                pendingQuotations = _context.Quotations.Count(q => q.QuotationStatusId == 1), // Pending
-                approvedQuotations = _context.Quotations.Count(q => q.QuotationStatusId == 2), // Approved
-                declinedQuotations = _context.Quotations.Count(q => q.QuotationStatusId == 3), // Declined
-                recentQuotations = _context.Quotations
-                    .Include(q => q.User)
-                    .Include(q => q.Status) // NEW: include status
-                    .Where(q => userRole == "Admin" || q.UserId == userId)
-                    .OrderByDescending(q => q.CreatedAt)
-                    .Take(5)
-                    .Select(q => new {
-                        q.QuotationId,
-                        q.CompanyName,
-                        Status = q.Status.Name, // get status name instead of string property
-                        q.CreatedAt,
-                        UserName = q.User.Name
-                    })
-                    .ToList()
-            };
+                return Unauthorized();
+            }
 
-            return Json(data);
+            var salesUsers = _context.Users.Where(u => u.Role == "Sales").ToList();
+
+            var stats = salesUsers.Select(u => new
+            {
+                id = u.UserId,
+                name = u.Name,
+                total = _context.Quotations.Count(q => q.UserId == u.UserId),
+                approved = _context.Quotations.Count(q => q.UserId == u.UserId && q.QuotationStatusId == 2),
+                pending = _context.Quotations.Count(q => q.UserId == u.UserId && q.QuotationStatusId == 1),
+                declined = _context.Quotations.Count(q => q.UserId == u.UserId && q.QuotationStatusId == 3)
+            }).ToList();
+
+            return Json(stats);
+        }
+
+        // Get quotations, filtered by role and optional userId
+        [HttpGet]
+        public IActionResult GetQuotations(int? userId)
+        {
+            var currentUserId = GetCurrentUserId();
+            var currentRole = GetCurrentUserRole();
+
+            IQueryable<Quotation> query = _context.Quotations
+                .Include(q => q.User)
+                .Include(q => q.Status)
+                .Include(q => q.QuotationDetails).ThenInclude(qd => qd.Course)
+                .Include(q => q.QuotationDetails).ThenInclude(qd => qd.CourseType);
+
+            if (currentRole == "Sales")
+            {
+                // Sales can only see their own quotations
+                query = query.Where(q => q.UserId == currentUserId);
+            }
+            else if (currentRole == "Admin")
+            {
+                if (userId.HasValue)
+                {
+                    query = query.Where(q => q.UserId == userId.Value);
+                }
+                // If no userId, return all for admin
+            }
+            else
+            {
+                return Unauthorized();
+            }
+
+            var quotations = query
+                .OrderByDescending(q => q.CreatedAt)
+                .Select(q => new
+                {
+                    id = q.QuotationId,
+                    companyName = q.CompanyName,
+                    contactPerson = q.ContactPerson,
+                    contactDetails = q.ContactDetails,
+                    email = q.Email,
+                    status = q.Status.Name,
+                    statusId = q.QuotationStatusId,
+                    salesPerson = q.User.Name,
+                    salesPersonId = q.UserId,
+                    createdAt = q.CreatedAt,
+                    totalAmount = q.QuotationDetails.Sum(qd =>
+                        (qd.FullCoursePrice * (qd.FullCourseStudentCount ?? 0)) +
+                        (qd.HalfCoursePrice * (qd.HalfCourseStudentCount ?? 0))),
+                    courses = q.QuotationDetails.Select(qd => new
+                    {
+                        name = qd.Course.CourseName,
+                        vehicleType = qd.Course.VehicleType,
+                        type = qd.CourseType.TypeName,
+                        fullPrice = qd.FullCoursePrice,
+                        halfPrice = qd.HalfCoursePrice,
+                        fullStudents = qd.FullCourseStudentCount ?? 0,
+                        halfStudents = qd.HalfCourseStudentCount ?? 0,
+                        total = (qd.FullCoursePrice * (qd.FullCourseStudentCount ?? 0)) +
+                                (qd.HalfCoursePrice * (qd.HalfCourseStudentCount ?? 0))
+                    }).ToList()
+                })
+                .ToList();
+
+            return Json(quotations);
         }
     }
 }
