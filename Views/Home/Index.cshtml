@@ -191,10 +191,117 @@
             font-size: 0.9rem;
         }
 
-        @@media (max-width: 768px) {
-            .info-grid {
-                grid-template-columns: 1fr;
+        /* Pending Quotations Styles */
+        .pending-quotations-section {
+            background: white;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            margin-bottom: 2rem;
+            overflow: hidden;
+        }
+
+        .pending-quotations-header {
+            background: linear-gradient(135deg, #ffc107, #ff9500);
+            color: white;
+            padding: 1rem 1.5rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .pending-quotation-row {
+            border-bottom: 1px solid var(--border-color);
+            padding: 1rem 1.5rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+            .pending-quotation-row:hover {
+                background: #f8f9fa;
+                border-left: 4px solid var(--warning-color);
             }
+
+            .pending-quotation-row:last-child {
+                border-bottom: none;
+            }
+
+        .quotation-info {
+            display: flex;
+            align-items: center;
+            flex: 1;
+        }
+
+        .quotation-details {
+            margin-left: 1rem;
+        }
+
+        .quotation-company {
+            font-weight: 600;
+            color: var(--primary-color);
+            margin-bottom: 0.25rem;
+        }
+
+        .quotation-meta {
+            display: flex;
+            gap: 1.5rem;
+            font-size: 0.85rem;
+            color: #6c757d;
+        }
+
+        .quotation-amount {
+            font-size: 1.1rem;
+            font-weight: 700;
+            color: var(--success-color);
+        }
+
+        .pulse-animation {
+            animation: pulse 2s infinite;
+        }
+
+        @@keyframes pulse {
+            0%
+
+        {
+            transform: scale(1);
+        }
+
+        50% {
+            transform: scale(1.05);
+        }
+
+        100% {
+            transform: scale(1);
+        }
+
+        }
+
+        .alert-pending {
+            background-color: #fff3cd;
+            border: 1px solid #ffeaa7;
+            color: #856404;
+        }
+
+        @@media (max-width: 768px) {
+            .info-grid
+
+        {
+            grid-template-columns: 1fr;
+        }
+
+        .quotation-meta {
+            flex-direction: column;
+            gap: 0.25rem;
+        }
+
+        .pending-quotation-row {
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 1rem;
+        }
+
         }
     </style>
 </head>
@@ -206,6 +313,25 @@
             <div class="dashboard-header">
                 <h2 class="mb-0">Dashboard Overview</h2>
                 <p class="text-muted mb-0">Manage quotations and track sales performance</p>
+            </div>
+
+            <!-- Pending Quotations Section -->
+            <div class="pending-quotations-section" id="pendingQuotationsSection">
+                <div class="pending-quotations-header">
+                    <div>
+                        <h5 class="mb-0">
+                            <i class="fas fa-exclamation-triangle me-2"></i>
+                            Pending Quotations
+                        </h5>
+                        <small>Quotations awaiting your review</small>
+                    </div>
+                    <span class="badge bg-light text-dark fs-6" id="pendingCount">0</span>
+                </div>
+                <div id="pendingQuotationsList">
+                    <div class="loading">
+                        <i class="fas fa-spinner fa-spin me-2"></i>Loading pending quotations...
+                    </div>
+                </div>
             </div>
 
             <!-- Sales Performance Cards -->
@@ -242,18 +368,18 @@
         </div>
     </div>
 
-    @* <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script> *@
     <script>
         const currentUser = {
-            id: @ViewBag.UserId,
-            name: "@ViewBag.UserName",
-            role: "@ViewBag.UserRole"
+            id: '@ViewBag.UserId',
+            name: '@ViewBag.UserName',
+            role: '@ViewBag.UserRole'
         };
 
         let chart = null;
         let currentView = 'dashboard';
         let selectedSalesPersonId = null;
         let salesData = [];
+        let pendingQuotations = [];
 
         // Initialize
         if (currentUser.role === 'Admin') {
@@ -269,12 +395,89 @@
             document.getElementById('quotationsList').style.display = 'none';
             document.getElementById('backBtn').style.display = 'none';
 
-            // Fetch sales stats
-            const response = await fetch('/Home/GetSalesStats');
-            salesData = await response.json();
+            // Fetch sales stats and pending quotations
+            await Promise.all([
+                fetchSalesStats(),
+                fetchPendingQuotations()
+            ]);
 
             renderSalesCards();
             renderChart();
+            renderPendingQuotations();
+        }
+
+        async function fetchSalesStats() {
+            const response = await fetch('/Home/GetSalesStats');
+            salesData = await response.json();
+        }
+
+        async function fetchPendingQuotations() {
+            try {
+                const response = await fetch('/Home/GetPendingQuotations');
+                pendingQuotations = await response.json();
+            } catch (error) {
+                console.error('Error fetching pending quotations:', error);
+                pendingQuotations = [];
+            }
+        }
+
+        function renderPendingQuotations() {
+            const container = document.getElementById('pendingQuotationsList');
+            const countBadge = document.getElementById('pendingCount');
+
+            countBadge.textContent = pendingQuotations.length;
+
+            if (pendingQuotations.length === 0) {
+                container.innerHTML = `
+                    <div class="text-center py-4 text-muted">
+                        <i class="fas fa-check-circle fa-2x mb-2"></i>
+                        <p class="mb-0">No pending quotations. All caught up!</p>
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = '';
+
+            pendingQuotations.forEach(quotation => {
+                const row = document.createElement('div');
+                row.className = 'pending-quotation-row';
+                row.onclick = () => redirectToReview(quotation.id);
+
+                const createdDate = new Date(quotation.createdAt);
+                const now = new Date();
+                const hoursDiff = Math.floor((now - createdDate) / (1000 * 60 * 60));
+                const isUrgent = hoursDiff > 24;
+
+                row.innerHTML = `
+                    <div class="quotation-info">
+                        <div class="text-warning">
+                            <i class="fas fa-building fa-lg ${isUrgent ? 'pulse-animation' : ''}"></i>
+                        </div>
+                        <div class="quotation-details">
+                            <div class="quotation-company">
+                                ${quotation.companyName}
+                                ${isUrgent ? '<i class="fas fa-exclamation-circle text-danger ms-1" title="Urgent - Over 24 hours"></i>' : ''}
+                            </div>
+                            <div class="quotation-meta">
+                                <span><i class="fas fa-user me-1"></i>${quotation.salesPerson}</span>
+                                <span><i class="fas fa-calendar me-1"></i>${createdDate.toLocaleDateString()}</span>
+                                <span><i class="fas fa-clock me-1"></i>${createdDate.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}</span>
+                                <span><i class="fas fa-graduation-cap me-1"></i>${quotation.courseCount} course(s)</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="quotation-amount">
+                        QAR ${quotation.totalAmount.toLocaleString()}
+                    </div>
+                `;
+
+                container.appendChild(row);
+            });
+        }
+
+        function redirectToReview(quotationId) {
+            window.location.href = `/Quotation/Review`;
         }
 
         async function showSalesQuotations(salesPersonId = null) {
@@ -496,6 +699,16 @@
                 `;
                 container.appendChild(card);
             });
+        }
+
+        // Auto refresh pending quotations every 2 minutes
+        if (currentUser.role === 'Admin') {
+            setInterval(async () => {
+                if (currentView === 'dashboard') {
+                    await fetchPendingQuotations();
+                    renderPendingQuotations();
+                }
+            }, 120000);
         }
     </script>
 </body>

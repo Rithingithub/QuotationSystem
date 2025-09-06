@@ -55,6 +55,39 @@ namespace QuotationSystem.Controllers
             return Json(stats);
         }
 
+        // Get pending quotations for admin dashboard
+        [HttpGet]
+        public IActionResult GetPendingQuotations()
+        {
+            var userRole = GetCurrentUserRole();
+            if (userRole != "Admin")
+            {
+                return Unauthorized();
+            }
+
+            var pendingQuotations = _context.Quotations
+                .Where(q => q.QuotationStatusId == 1) // Pending status
+                .Include(q => q.User)
+                .Include(q => q.QuotationDetails)
+                    .ThenInclude(qd => qd.Course)
+                .OrderBy(q => q.CreatedAt) // Oldest first for review priority
+                .Select(q => new
+                {
+                    id = q.QuotationId,
+                    companyName = q.CompanyName,
+                    salesPerson = q.User.Name,
+                    salesPersonId = q.UserId,
+                    createdAt = q.CreatedAt,
+                    courseCount = q.QuotationDetails.Count,
+                    totalAmount = q.QuotationDetails.Sum(qd =>
+                        (qd.FullCoursePrice * (qd.FullCourseStudentCount ?? 0)) +
+                        (qd.HalfCoursePrice * (qd.HalfCourseStudentCount ?? 0)))
+                })
+                .ToList();
+
+            return Json(pendingQuotations);
+        }
+
         // Get quotations, filtered by role and optional userId
         [HttpGet]
         public IActionResult GetQuotations(int? userId)
