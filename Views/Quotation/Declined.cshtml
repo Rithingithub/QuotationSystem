@@ -87,7 +87,7 @@
 
         @foreach (var quotation in Model)
         {
-            <div class="card mb-4 shadow-sm declined-quotation-card">
+            <div class="card mb-4 shadow-sm declined-quotation-card" id="quotation-@quotation.QuotationId">
                 <div class="card-header bg-danger bg-opacity-10 border-danger">
                     <div class="row align-items-center">
                         <div class="col-md-8">
@@ -315,7 +315,7 @@
                         }
                     </div>
 
-                    <div class="d-flex gap-2">
+                    <div class="d-flex gap-2 align-items-center">
                         <a href="@Url.Action("Details", "Quotation", new { id = quotation.QuotationId })"
                            class="btn btn-outline-primary btn-sm">
                             <i class="fas fa-eye me-1"></i>View Details
@@ -328,26 +328,34 @@
                                 <i class="fas fa-edit me-1"></i>Edit & Resubmit
                             </a>
                         }
-                        <div class="btn-group" role="group">
-                            <button type="button" class="btn btn-secondary btn-sm dropdown-toggle"
-                                    data-bs-toggle="dropdown" aria-expanded="false">
-                                <i class="fas fa-download me-1"></i>Download PDF
-                            </button>
-                            <ul class="dropdown-menu">
-                                <li>
-                                    <a class="dropdown-item"
-                                       href="@Url.Action("DownloadQuotationHtmlPdfWithBase64", "Report", new { quotationId = quotation.QuotationId })">
-                                        <i class="fas fa-file-pdf me-2 text-danger"></i>HTML to PDF
-                                    </a>
-                                </li>
-                                <li>
-                                    <a class="dropdown-item"
-                                       href="@Url.Action("DownloadQuotationPdf", "Report", new { quotationId = quotation.QuotationId })">
-                                        <i class="fas fa-file-alt me-2 text-primary"></i>Report Builder PDF
-                                    </a>
-                                </li>
-                            </ul>
-                        </div>
+
+                        <!-- Download Options -->
+                        @if (userRole == "Admin" || userRole == "Sales")
+                        {
+                            <div class="btn-group download-dropdown" role="group">
+                                <button type="button" class="btn btn-secondary btn-sm dropdown-toggle"
+                                        data-bs-toggle="dropdown" aria-expanded="false"
+                                        data-bs-auto-close="true">
+                                    <i class="fas fa-download me-1"></i>PDF
+                                </button>
+                                <ul class="dropdown-menu dropdown-menu-end">
+                                    <li>
+                                        <a class="dropdown-item download-link"
+                                           href="@Url.Action("DownloadQuotationHtmlPdfWithBase64", "Report", new { quotationId = quotation.QuotationId })"
+                                           data-quotation-id="@quotation.QuotationId">
+                                            <i class="fas fa-file-pdf me-2 text-danger"></i>HTML to PDF
+                                        </a>
+                                    </li>
+                                    <li>
+                                        <a class="dropdown-item download-link"
+                                           href="@Url.Action("DownloadQuotationPdf", "Report", new { quotationId = quotation.QuotationId })"
+                                           data-quotation-id="@quotation.QuotationId">
+                                            <i class="fas fa-file-alt me-2 text-primary"></i>Report Builder PDF
+                                        </a>
+                                    </li>
+                                </ul>
+                            </div>
+                        }
                     </div>
                 </div>
             </div>
@@ -363,11 +371,14 @@
     .declined-quotation-card {
         border-left: 4px solid #dc3545;
         transition: all 0.3s ease;
+        position: relative;
+        z-index: 1;
     }
 
         .declined-quotation-card:hover {
             transform: translateY(-2px);
             box-shadow: 0 8px 25px rgba(0,0,0,0.15) !important;
+            z-index: 2;
         }
 
     .info-card {
@@ -398,12 +409,180 @@
     .table-hover tbody tr:hover {
         background-color: rgba(220, 53, 69, 0.05);
     }
+
+    /* Download Dropdown Styling */
+    .download-dropdown {
+        position: relative;
+    }
+
+        .download-dropdown .dropdown-menu {
+            position: absolute;
+            top: 100%;
+            right: 0;
+            left: auto;
+            z-index: 1050 !important;
+            display: none;
+            min-width: 200px;
+            padding: 0.5rem 0;
+            margin: 0;
+            font-size: 0.875rem;
+            color: #212529;
+            text-align: left;
+            list-style: none;
+            background-color: #fff;
+            background-clip: padding-box;
+            border: 1px solid rgba(0,0,0,.15);
+            border-radius: 0.375rem;
+            box-shadow: 0 0.5rem 1rem rgba(0,0,0,.175);
+            transform: translate3d(0, 0, 0);
+        }
+
+            .download-dropdown .dropdown-menu.show {
+                display: block;
+            }
+
+        .download-dropdown.show {
+            z-index: 1051;
+        }
+
+    .download-link {
+        display: block;
+        width: 100%;
+        padding: 0.375rem 1rem;
+        clear: both;
+        font-weight: 400;
+        color: #212529;
+        text-decoration: none;
+        white-space: nowrap;
+        transition: all 0.15s ease-in-out;
+    }
+
+        .download-link:hover {
+            color: #fff;
+            background-color: #007bff;
+            text-decoration: none;
+        }
+
+        .download-link:focus {
+            color: #fff;
+            background-color: #0056b3;
+            text-decoration: none;
+        }
+
+    .btn-loading::after {
+        content: '';
+        position: absolute;
+        width: 16px;
+        height: 16px;
+        margin: auto;
+        border: 2px solid transparent;
+        border-top-color: #ffffff;
+        border-radius: 50%;
+        animation: button-loading-spinner 1s ease infinite;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+    }
+
+    @@keyframes button-loading-spinner {
+        from
+
+    {
+        transform: rotate(0turn);
+    }
+
+    to {
+        transform: rotate(1turn);
+    }
+
+    }
+
+    .card-footer {
+        position: relative;
+        z-index: 10;
+    }
 </style>
 
 <script>
     $(document).ready(function() {
         // Add tooltips
         $('[data-bs-toggle="tooltip"]').tooltip();
+
+        // Handle download links
+        $('.download-link').on('click', function(e) {
+            var link = $(this);
+            var quotationId = link.data('quotation-id');
+
+            // Show loading state
+            var originalHtml = link.html();
+            link.html('<i class="fas fa-spinner fa-spin me-2"></i>Generating PDF...');
+            link.addClass('disabled');
+
+            // Create a hidden iframe for download
+            var iframe = $('<iframe>', {
+                src: link.attr('href'),
+                style: 'display:none'
+            }).appendTo('body');
+
+            // Reset link after a delay
+            setTimeout(function() {
+                link.html(originalHtml);
+                link.removeClass('disabled');
+                iframe.remove();
+            }, 3000);
+
+            // Close dropdown
+            $('.download-dropdown .dropdown-toggle').dropdown('hide');
+        });
+
+        // Fix dropdown positioning on scroll
+        $(window).on('scroll', function() {
+            $('.dropdown-menu.show').each(function() {
+                var dropdown = $(this);
+                var toggle = dropdown.prev('.dropdown-toggle');
+                var rect = toggle[0].getBoundingClientRect();
+
+                // Close dropdown if it's too close to viewport edges
+                if (rect.bottom > window.innerHeight - 100) {
+                    toggle.dropdown('hide');
+                }
+            });
+        });
+
+        // Auto-close dropdowns when clicking outside
+        $(document).on('click', function(e) {
+            if (!$(e.target).closest('.download-dropdown').length) {
+                $('.dropdown-menu.show').removeClass('show');
+            }
+        });
+
+        // Handle dropdown menu positioning
+        $('.dropdown-toggle').on('shown.bs.dropdown', function() {
+            var dropdown = $(this).next('.dropdown-menu');
+            var card = $(this).closest('.declined-quotation-card');
+            var cardRect = card[0].getBoundingClientRect();
+            var dropdownHeight = dropdown.outerHeight();
+            var viewportHeight = $(window).height();
+
+            // Check if dropdown would go off-screen
+            if (cardRect.bottom + dropdownHeight > viewportHeight) {
+                dropdown.addClass('dropup');
+                dropdown.css({
+                    'top': 'auto',
+                    'bottom': '100%'
+                });
+            }
+        });
+
+        $('.dropdown-toggle').on('hidden.bs.dropdown', function() {
+            var dropdown = $(this).next('.dropdown-menu');
+            dropdown.removeClass('dropup');
+            dropdown.css({
+                'top': '',
+                'bottom': ''
+            });
+        });
 
         // Smooth scrolling for large lists
         if ($('.declined-quotation-card').length > 3) {

@@ -277,7 +277,7 @@
                 </div>
             </div>
             <div class="date-info">
-                <div>Date: @DateTime.Now.ToString("dd/MM/yyyy")</div>
+                <div>Date: @Model.CreatedAt.ToString("dd/MM/yyyy")</div>
                 <div>Quotation: @Model.QuotationId</div>
             </div>
         </div>
@@ -293,11 +293,15 @@
                 <div class="form-label">Company Name:</div>
                 <div class="form-value">@Model.CompanyName</div>
                 <div class="form-label" style="margin-left: 20px;">Contact Person:</div>
-                <div class="form-value">@(Model.User?.Name ?? "N/A")</div>
+                <div class="form-value">@(Model.ContactPerson ?? "N/A")</div>
             </div>
             <div class="form-row">
                 <div class="form-label">Contact Number:</div>
                 <div class="form-value">@Model.ContactDetails</div>
+            </div>
+            <div class="form-row">
+                <div class="form-label">Email:</div>
+                <div class="form-value">@Model.Email</div>
             </div>
         </div>
 
@@ -307,9 +311,9 @@
                     <th style="width: 15%;">License Type</th>
                     <th style="width: 15%;">Vehicles</th>
                     <th style="width: 20%;">Course Type</th>
-                    <th style="width: 25%;">Course Price</th>
-                    <th style="width: 12.5%;">Full Course</th>
-                    <th style="width: 12.5%;">Half Course</th>
+                    <th style="width: 25%;">Course Price (Per Student)</th>
+                    <th style="width: 12.5%;">Full Course Total</th>
+                    <th style="width: 12.5%;">Half Course Total</th>
                 </tr>
             </thead>
             <tbody>
@@ -350,7 +354,8 @@
                             <div class="course-description">@qd.Course.CourseName</div>
                         </td>
                         <td>
-                            <div class="price-highlight">QR @qd.FullCoursePrice.ToString("N0")</div>
+                            <div class="price-highlight">Full: QR @qd.FullCoursePrice.ToString("N0")</div>
+                            <div class="price-highlight">Half: QR @qd.HalfCoursePrice.ToString("N0")</div>
                             @if (qd.IsCustomPrice)
                             {
                                 <div class="custom-price-badge">Custom Price</div>
@@ -360,8 +365,8 @@
                                 <div class="standard-price">Standard Price</div>
                             }
                         </td>
-                        <td class="price-cell">QR @qd.FullCoursePrice.ToString("N0")</td>
-                        <td class="price-cell">QR @qd.HalfCoursePrice.ToString("N0")</td>
+                        <td class="price-cell">QR @qd.FullCourseTotal.ToString("N0")</td>
+                        <td class="price-cell">QR @qd.HalfCourseTotal.ToString("N0")</td>
                     </tr>
                 }
                 <tr class="total-row">
