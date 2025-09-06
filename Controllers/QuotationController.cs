@@ -354,7 +354,7 @@ namespace QuotationSystem.Controllers
                     .ThenInclude(qd => qd.Course)
                 .Include(q => q.QuotationDetails)
                     .ThenInclude(qd => qd.CourseType)
-                .OrderBy(q => q.CreatedAt)
+                .OrderByDescending(q => q.CreatedAt)
                 .ToList();
 
             ViewBag.TotalQuotations = _context.Quotations.Count();
