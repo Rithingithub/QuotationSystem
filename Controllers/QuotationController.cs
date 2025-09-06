@@ -44,8 +44,8 @@ namespace QuotationSystem.Controllers
                         HalfCoursePrice = co.HalfCoursePrice,
                         OriginalFullCoursePrice = co.FullCoursePrice,
                         OriginalHalfCoursePrice = co.HalfCoursePrice,
-                        FullCourseStudentCount = 1, // Explicitly set default to 1
-                        HalfCourseStudentCount = 0,  // Explicitly set default to 0
+                        FullCourseStudentCount = 1,
+                        HalfCourseStudentCount = 0,
                     }).ToList()
                 }).ToList()
             };
@@ -60,7 +60,6 @@ namespace QuotationSystem.Controllers
             if (userId == null)
                 return RedirectToAction("Login", "Account");
 
-            // Validate at least one option is selected
             var selectedOptions = model.CourseSelections
                 .SelectMany(cs => cs.CourseOptions.Where(co => co.IsSelected))
                 .ToList();
@@ -70,7 +69,6 @@ namespace QuotationSystem.Controllers
                 ModelState.AddModelError("", "At least one course option must be selected.");
             }
 
-            // Validate selected options
             foreach (var option in selectedOptions)
             {
                 if (option.FullCoursePrice <= 0 || option.HalfCoursePrice <= 0)
@@ -81,7 +79,6 @@ namespace QuotationSystem.Controllers
 
             if (!ModelState.IsValid)
             {
-                // Reload courses for the view
                 var courses = _context.Courses
                     .Include(c => c.CourseOptions)
                         .ThenInclude(o => o.CourseType)
@@ -106,7 +103,6 @@ namespace QuotationSystem.Controllers
                 return View(model);
             }
 
-            // Create the quotation
             var quotation = new Quotation
             {
                 UserId = userId.UserId,
@@ -122,7 +118,6 @@ namespace QuotationSystem.Controllers
             _context.Quotations.Add(quotation);
             await _context.SaveChangesAsync();
 
-            // Add quotation details
             foreach (var courseSelection in model.CourseSelections)
             {
                 foreach (var option in courseSelection.CourseOptions.Where(co => co.IsSelected))
@@ -174,7 +169,6 @@ namespace QuotationSystem.Controllers
                 return RedirectToAction("List");
             }
 
-            // Role-based access control
             if (userRole == "Sales" && quotation.UserId != currentUser.UserId)
             {
                 TempData["ErrorMessage"] = "You don't have permission to edit this quotation.";
@@ -210,9 +204,9 @@ namespace QuotationSystem.Controllers
                         OriginalHalfCoursePrice = co.HalfCoursePrice,
                         IsSelected = quotation.QuotationDetails.Any(qd => qd.CourseId == c.CourseId && qd.CourseTypeId == co.CourseTypeId),
                         FullCourseStudentCount = quotation.QuotationDetails
-                            .FirstOrDefault(qd => qd.CourseId == c.CourseId && qd.CourseTypeId == co.CourseTypeId)?.FullCourseStudentCount ?? 1, // Default to 1 if null
+                            .FirstOrDefault(qd => qd.CourseId == c.CourseId && qd.CourseTypeId == co.CourseTypeId)?.FullCourseStudentCount ?? 1,
                         HalfCourseStudentCount = quotation.QuotationDetails
-                            .FirstOrDefault(qd => qd.CourseId == c.CourseId && qd.CourseTypeId == co.CourseTypeId)?.HalfCourseStudentCount ?? 0  // Default to 1 if null
+                            .FirstOrDefault(qd => qd.CourseId == c.CourseId && qd.CourseTypeId == co.CourseTypeId)?.HalfCourseStudentCount ?? 0
                     }).ToList()
                 }).ToList()
             };
@@ -246,7 +240,6 @@ namespace QuotationSystem.Controllers
                 return RedirectToAction("List");
             }
 
-            // Validate at least one option is selected
             var selectedOptions = model.CourseSelections
                 .SelectMany(cs => cs.CourseOptions.Where(co => co.IsSelected))
                 .ToList();
@@ -256,7 +249,6 @@ namespace QuotationSystem.Controllers
                 ModelState.AddModelError("", "At least one course option must be selected.");
             }
 
-            // Validate selected options
             foreach (var option in selectedOptions)
             {
                 if (option.FullCoursePrice <= 0 || option.HalfCoursePrice <= 0)
@@ -291,20 +283,17 @@ namespace QuotationSystem.Controllers
                 return View(model);
             }
 
-            // Update quotation
             quotation.CompanyName = model.CompanyName;
             quotation.ContactDetails = model.ContactDetails;
             quotation.ContactPerson = model.ContactPerson;
             quotation.Email = model.Email;
             quotation.Notes = model.Notes;
-            quotation.QuotationStatusId = 1; // Set back to pending
+            quotation.QuotationStatusId = 1;
             quotation.ReviewedAt = null;
             quotation.AdminNotes = null;
 
-            // Remove existing details
             _context.QuotationDetails.RemoveRange(quotation.QuotationDetails);
 
-            // Add new quotation details
             foreach (var courseSelection in model.CourseSelections)
             {
                 foreach (var option in courseSelection.CourseOptions.Where(co => co.IsSelected))
@@ -405,7 +394,10 @@ namespace QuotationSystem.Controllers
                 .ToList();
 
             ViewBag.UserRole = userRole;
-            ViewBag.TotalCount = approvedQuotations.Count;
+            ViewBag.TotalQuotations = _context.Quotations.Count(q => userRole == "Sales" ? q.UserId == currentUser.UserId : true);
+            ViewBag.PendingCount = _context.Quotations.Count(q => q.QuotationStatusId == 1 && (userRole == "Sales" ? q.UserId == currentUser.UserId : true));
+            ViewBag.ApprovedCount = approvedQuotations.Count;
+            ViewBag.DeclinedCount = _context.Quotations.Count(q => q.QuotationStatusId == 3 && (userRole == "Sales" ? q.UserId == currentUser.UserId : true));
 
             return View(approvedQuotations);
         }
@@ -439,7 +431,10 @@ namespace QuotationSystem.Controllers
                 .ToList();
 
             ViewBag.UserRole = userRole;
-            ViewBag.TotalCount = declinedQuotations.Count;
+            ViewBag.TotalQuotations = _context.Quotations.Count(q => userRole == "Sales" ? q.UserId == currentUser.UserId : true);
+            ViewBag.PendingCount = _context.Quotations.Count(q => q.QuotationStatusId == 1 && (userRole == "Sales" ? q.UserId == currentUser.UserId : true));
+            ViewBag.ApprovedCount = _context.Quotations.Count(q => q.QuotationStatusId == 2 && (userRole == "Sales" ? q.UserId == currentUser.UserId : true));
+            ViewBag.DeclinedCount = declinedQuotations.Count;
 
             return View(declinedQuotations);
         }
@@ -473,7 +468,10 @@ namespace QuotationSystem.Controllers
                 .ToList();
 
             ViewBag.UserRole = userRole;
-            ViewBag.TotalCount = pendingQuotations.Count;
+            ViewBag.TotalQuotations = _context.Quotations.Count(q => userRole == "Sales" ? q.UserId == currentUser.UserId : true);
+            ViewBag.PendingCount = pendingQuotations.Count;
+            ViewBag.ApprovedCount = _context.Quotations.Count(q => q.QuotationStatusId == 2 && (userRole == "Sales" ? q.UserId == currentUser.UserId : true));
+            ViewBag.DeclinedCount = _context.Quotations.Count(q => q.QuotationStatusId == 3 && (userRole == "Sales" ? q.UserId == currentUser.UserId : true));
 
             if (userRole == "Admin")
             {

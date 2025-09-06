@@ -7,6 +7,10 @@ a.navbar-brand {
   word-break: break-all;
 }
 
+a:link, a:visited, a:hover, a:active {
+    text-decoration: none !important;
+}
+
 a {
   color: #0077cc;
 }

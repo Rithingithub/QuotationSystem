@@ -1,0 +1,92 @@
+﻿@{
+    var totalQuotations = ViewBag.TotalQuotations ?? 0;
+    var approvedCount = ViewBag.ApprovedCount ?? 0;
+    var declinedCount = ViewBag.DeclinedCount ?? 0;
+    var pendingCount = ViewBag.PendingCount ?? Model?.Count ?? 0;
+    var userRole = ViewBag.UserRole as string;
+}
+
+<div class="row mb-4">
+    <div class="col-md-3">
+        @if (userRole == "Sales")
+        {
+            <a href="@Url.Action("List", "Quotation")">
+                <div class="card bg-primary text-white shadow-sm">
+                    <div class="card-body text-center">
+                        <i class="fas fa-file-alt fa-2x mb-2"></i>
+                        <h3>@totalQuotations</h3>
+                        <p class="mb-0">Total Quotations</p>
+                    </div>
+                </div>
+            </a>
+        }
+        else
+        {
+            <div class="card bg-primary text-white shadow-sm">
+                <div class="card-body text-center">
+                    <i class="fas fa-file-alt fa-2x mb-2"></i>
+                    <h3>@totalQuotations</h3>
+                    <p class="mb-0">Total Quotations</p>
+                </div>
+            </div>            
+        }
+    </div>
+    <div class="col-md-3">
+        @if (userRole == "Admin")
+        {
+            <a href="@Url.Action("Review", "Quotation")">
+                <div class="card bg-warning text-dark shadow-sm">
+                    <div class="card-body text-center">
+                        <i class="fas fa-clock fa-2x mb-2"></i>
+                        <h3>@pendingCount</h3>
+                        <p class="mb-0">Pending Review</p>
+                    </div>
+                </div>
+            </a>
+        }
+        else if (userRole == "Sales")
+        {
+            <a href="@Url.Action("Pending", "Quotation")">
+                <div class="card bg-warning text-dark shadow-sm">
+                    <div class="card-body text-center">
+                        <i class="fas fa-clock fa-2x mb-2"></i>
+                        <h3>@pendingCount</h3>
+                        <p class="mb-0">Pending Review</p>
+                    </div>
+                </div>
+            </a>
+        }
+        else
+        {
+            <div class="card bg-warning text-dark shadow-sm">
+                <div class="card-body text-center">
+                    <i class="fas fa-clock fa-2x mb-2"></i>
+                    <h3>@pendingCount</h3>
+                    <p class="mb-0">Pending Review</p>
+                </div>
+            </div>
+        }
+    </div>
+    <div class="col-md-3">
+        <a href="@Url.Action("Approved", "Quotation")">
+            <div class="card bg-success text-white shadow-sm">
+                <div class="card-body text-center">
+                    <i class="fas fa-check-circle fa-2x mb-2"></i>
+                    <h3>@approvedCount</h3>
+                    <p class="mb-0">Approved</p>
+                </div>
+            </div>
+        </a>
+    </div>
+    <div class="col-md-3">
+        <a href="@Url.Action("Declined", "Quotation")">
+            <div class="card bg-danger text-white shadow-sm">
+                <div class="card-body text-center">
+                    <i class="fas fa-times-circle fa-2x mb-2"></i>
+                    <h3>@declinedCount</h3>
+                    <p class="mb-0">Declined</p>
+                </div>
+            </div>
+        </a>
+    </div>
+</div>
