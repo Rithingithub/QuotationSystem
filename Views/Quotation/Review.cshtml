@@ -240,28 +240,29 @@
 
                 <!-- Action Section -->
                 <div class="card-footer bg-light">
-                    <div class="row align-items-end">
-                        <div class="col-md-6">
-                            <label class="form-label small">
-                                <i class="fas fa-comment me-1"></i>Admin Notes (Optional)
-                            </label>
-                            <textarea name="adminNotes" class="form-control form-control-sm admin-notes-@quotation.QuotationId" rows="2"
-                              placeholder="Add notes about your decision..."></textarea>
-                        </div>
-                        <div class="col-md-6">
-                            <div class="d-flex justify-content-end gap-2 align-items-end h-100">
-                                <button type="button" 
-                                        class="btn btn-danger btn-sm action-btn decline-btn" 
-                                        data-quotation-id="@quotation.QuotationId"
-                                        data-action="Decline">
-                                    <i class="fas fa-times me-1"></i>Decline
-                                </button>
-                                <button type="button" 
-                                        class="btn btn-success btn-sm action-btn approve-btn" 
-                                        data-quotation-id="@quotation.QuotationId"
-                                        data-action="Approve">
-                                    <i class="fas fa-check me-1"></i>Approve
-                                </button>
+                    <form method="post" asp-action="UpdateStatus" asp-controller="Quotation" class="review-form">
+                        <input type="hidden" name="quotationId" value="@quotation.QuotationId" />
+
+                        <div class="row align-items-end">
+                            <div class="col-md-6">
+                                <label class="form-label small">
+                                    <i class="fas fa-comment me-1"></i>Admin Notes (Optional)
+                                </label>
+                                <textarea name="adminNotes" class="form-control form-control-sm" rows="2"
+                                  placeholder="Add notes about your decision..."></textarea>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="d-flex justify-content-end gap-2 align-items-end h-100">
+                                    <button name="actionType" value="Decline" type="submit"
+                                            class="btn btn-danger btn-sm action-btn"
+                                            onclick="return confirm('Are you sure you want to decline this quotation?')">
+                                        <i class="fas fa-times me-1"></i>Decline
+                                    </button>
+                                    <button name="actionType" value="Approve" type="submit"
+                                            class="btn btn-success btn-sm action-btn"
+                                            onclick="return confirm('Are you sure you want to approve this quotation?')">
+                                        <i class="fas fa-check me-1"></i>Approve
+                                    </button>
 
                                 <!-- Download Options with fixed dropdown positioning -->
                                 <div class="btn-group download-dropdown" role="group">
@@ -290,6 +291,7 @@
                             </div>
                         </div>
                     </div>
+                    </form>
                 </div>
             </div>
         }
