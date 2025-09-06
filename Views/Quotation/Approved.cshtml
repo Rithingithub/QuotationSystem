@@ -32,42 +32,11 @@
                 <small class="text-muted">(My Quotations)</small>
             }
         </h2>
-        <div>
-            @if (userRole == "Admin")
-            {
-                <a href="@Url.Action("Review", "Quotation")" class="btn btn-warning me-2">
-                    <i class="fas fa-clock me-1"></i>Pending Review
-                </a>
-            }
-            @* <a href="@Url.Action("Declined", "Quotation")" class="btn btn-danger me-2">
-                <i class="fas fa-times-circle me-1"></i>View Declined
-            </a>
-            <a href="@Url.Action("List", "Quotation")" class="btn btn-outline-primary">
-                <i class="fas fa-list me-1"></i>All My Quotations
-            </a> *@
-        </div>
+        <div></div>
     </div>
 
-    <!-- Statistics Card -->
-    <div class="row mb-4">
-        <div class="col-md-3">
-            <div class="card bg-success text-white shadow-sm">
-                <div class="card-body text-center">
-                    <i class="fas fa-check-circle fa-2x mb-2"></i>
-                    <h3>@totalCount</h3>
-                    <p class="mb-0">
-                        Approved Quotations
-                        @if (userRole == "Sales")
-                        {
-                            <br>
-                        
-                            <small>(Your quotations only)</small>
-                        }
-                    </p>
-                </div>
-            </div>
-        </div>
-    </div>
+    <!-- Statistics Cards -->
+    @Html.Partial("~/Views/Partials/QuotationCountWidget.cshtml", Model)
 
     @if (!Model.Any())
     {
@@ -120,12 +89,12 @@
                                     </small>
                                 }
                                 <small class="text-muted me-3">
-                                    <i class="fas fa-calendar me-1"></i>Created: @quotation.CreatedAt.ToString("dd MMM yyyy")
+                                    <i class="fas fa-calendar me-1"></i>Created: @quotation.CreatedAt.ToString("dd MMM yyyy, hh:mm tt ")
                                 </small>
                                 @if (quotation.ReviewedAt.HasValue)
                                 {
                                     <small class="text-muted">
-                                        <i class="fas fa-check me-1"></i>Approved: @quotation.ReviewedAt.Value.ToString("dd MMM yyyy")
+                                        <i class="fas fa-check me-1"></i>Approved: @quotation.ReviewedAt.Value.ToString("dd MMM yyyy, hh:mm tt")
                                     </small>
                                 }
                             </div>
@@ -361,6 +330,10 @@
 </div>
 
 <style>
+    a:link, a:visited, a:hover, a:active {
+        text-decoration: none;
+    }
+
     .approved-quotation-card {
         border-left: 4px solid #198754;
         transition: all 0.3s ease;

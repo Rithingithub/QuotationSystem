@@ -2,7 +2,6 @@
 @{
     ViewBag.Title = "Pending Quotations";
     var userRole = ViewBag.UserRole?.ToString();
-    var totalCount = ViewBag.TotalCount ?? 0;
 }
 
 <div class="container-fluid py-4">
@@ -31,21 +30,8 @@
         </h2>
     </div>
 
-    <!-- Statistics Card -->
-    <div class="row mb-4">
-        <div class="col-md-3">
-            <div class="card bg-warning text-dark shadow-sm">
-                <div class="card-body text-center">
-                    <i class="fas fa-clock fa-2x mb-2"></i>
-                    <h3>@totalCount</h3>
-                    <p class="mb-0">
-                        Pending Quotations
-                        <br><small>Awaiting admin review</small>
-                    </p>
-                </div>
-            </div>
-        </div>
-    </div>
+    <!-- Statistics Cards -->
+    @Html.Partial("~/Views/Partials/QuotationCountWidget.cshtml", Model)
 
     @if (!Model.Any())
     {
@@ -68,7 +54,7 @@
     {
         <div class="alert alert-info mb-4">
             <i class="fas fa-info-circle me-2"></i>
-            <strong>@totalCount quotation(s)</strong> are currently pending admin approval. You'll be notified once they're reviewed.
+            <strong>@(ViewBag.PendingCount ?? Model.Count) quotation(s)</strong> are currently pending admin approval. You'll be notified once they're reviewed.
         </div>
 
         @foreach (var quotation in Model)
@@ -324,6 +310,10 @@
 </div>
 
 <style>
+    a:link, a:visited, a:hover, a:active {
+        text-decoration: none;
+    }
+
     .pending-quotation-card {
         border-left: 4px solid #ffc107;
         transition: all 0.3s ease;
