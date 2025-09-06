@@ -1,0 +1,609 @@
+﻿@model QuotationSystem.Models.Quotation
+@{
+    ViewBag.Title = "Quotation Details";
+    var userRole = ViewBag.UserRole?.ToString();
+}
+
+<div class="container-fluid py-4">
+    <!-- Success/Error Messages -->
+    @if (TempData["SuccessMessage"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show" role="alert">
+            <i class="fas fa-check-circle me-2"></i>@TempData["SuccessMessage"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    }
+
+    @if (TempData["ErrorMessage"] != null)
+    {
+        <div class="alert alert-danger alert-dismissible fade show" role="alert">
+            <i class="fas fa-exclamation-circle me-2"></i>@TempData["ErrorMessage"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    }
+
+    <!-- Header -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb">
+                    <li class="breadcrumb-item">
+                        <a href="@Url.Action("List", "Quotation")">Quotations</a>
+                    </li>
+                    <li class="breadcrumb-item active" aria-current="page">Details #@Model.QuotationId</li>
+                </ol>
+            </nav>
+            <h2>
+                <i class="fas fa-file-alt me-2"></i>Quotation Details
+                <small class="text-muted">(ID: #@Model.QuotationId)</small>
+            </h2>
+        </div>
+        <div>
+            @if (Model.QuotationStatusId == 2) 
+            {
+                <div class="btn-group me-2" role="group">
+                    <button type="button" class="btn btn-success dropdown-toggle"
+                            data-bs-toggle="dropdown" aria-expanded="false">
+                        <i class="fas fa-download me-1"></i>Download PDF
+                    </button>
+                    <ul class="dropdown-menu">
+                        <li>
+                            <a class="dropdown-item"
+                               href="@Url.Action("DownloadQuotationHtmlPdfWithBase64", "Report", new { quotationId = Model.QuotationId })">
+                                <i class="fas fa-file-pdf me-2 text-danger"></i>HTML to PDF
+                            </a>
+                        </li>
+                        <li>
+                            <a class="dropdown-item"
+                               href="@Url.Action("DownloadQuotationPdf", "Report", new { quotationId = Model.QuotationId })">
+                                <i class="fas fa-file-alt me-2 text-primary"></i>Report Builder PDF
+                            </a>
+                        </li>
+                    </ul>
+                </div>
+            }
+            <a href="@Url.Action("List", "Quotation")" class="btn btn-outline-primary">
+                <i class="fas fa-arrow-left me-1"></i>Back to List
+            </a>
+        </div>
+    </div>
+
+    <!-- Main Details Card -->
+    <div class="card shadow-sm mb-4 
+        @(Model.QuotationStatusId == 1 ? "border-warning" : 
+          Model.QuotationStatusId == 2 ? "border-success" : "border-danger")">
+        
+        <!-- Header with Status -->
+        <div class="card-header 
+            @(Model.QuotationStatusId == 1 ? "bg-warning bg-opacity-10" : 
+              Model.QuotationStatusId == 2 ? "bg-success bg-opacity-10" : "bg-danger bg-opacity-10")">
+            <div class="row align-items-center">
+                <div class="col-md-8">
+                    <h4 class="mb-0">
+                        <i class="fas fa-building me-2
+                            @(Model.QuotationStatusId == 1 ? "text-warning" : 
+                              Model.QuotationStatusId == 2 ? "text-success" : "text-danger")">
+                        </i>@Model.CompanyName
+                    </h4>
+                    <div class="mt-1">
+                        @if (userRole == "Admin")
+                        {
+                            <small class="text-muted me-3">
+                                <i class="fas fa-user me-1"></i>Sales Person: @(Model.User?.Name ?? "Unknown User")
+                            </small>
+                        }
+                        <small class="text-muted me-3">
+                            <i class="fas fa-calendar me-1"></i>Created: @Model.CreatedAt.ToString("dd MMM yyyy, hh:mm tt")
+                        </small>
+                        @if (Model.ReviewedAt.HasValue)
+                        {
+                            <small class="text-muted">
+                                <i class="fas fa-check me-1"></i>Reviewed: @Model.ReviewedAt.Value.ToString("dd MMM yyyy, hh:mm tt")
+                            </small>
+                        }
+                    </div>
+                </div>
+                <div class="col-md-4 text-end">
+                    @if (Model.QuotationStatusId == 1)
+                    {
+                        <span class="badge bg-warning text-dark fs-6">
+                            <i class="fas fa-clock me-1"></i>Pending Review
+                        </span>
+                    }
+                    else if (Model.QuotationStatusId == 2)
+                    {
+                        <span class="badge bg-success fs-6">
+                            <i class="fas fa-check-circle me-1"></i>Approved
+                        </span>
+                    }
+                    else if (Model.QuotationStatusId == 3)
+                    {
+                        <span class="badge bg-danger fs-6">
+                            <i class="fas fa-times-circle me-1"></i>Declined
+                        </span>
+                    }
+                </div>
+            </div>
+        </div>
+
+        <div class="card-body">
+            <!-- Contact Information Section -->
+            <div class="row mb-4">
+                <div class="col-12">
+                    <h5 class="border-bottom pb-2 mb-3">
+                        <i class="fas fa-address-book me-2 text-primary"></i>Contact Information
+                    </h5>
+                </div>
+                <div class="col-md-4">
+                    <div class="info-card h-100">
+                        <i class="fas fa-envelope text-primary me-3"></i>
+                        <div>
+                            <small class="text-muted d-block">Email Address</small>
+                            <strong>@Model.Email</strong>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="info-card h-100">
+                        <i class="fas fa-phone text-primary me-3"></i>
+                        <div>
+                            <small class="text-muted d-block">Contact Details</small>
+                            <strong>@Model.ContactDetails</strong>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="info-card h-100">
+                        <i class="fas fa-user text-primary me-3"></i>
+                        <div>
+                            <small class="text-muted d-block">Contact Person</small>
+                            <strong>@(Model.ContactPerson ?? "Not specified")</strong>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Notes Section -->
+            @if (!string.IsNullOrEmpty(Model.Notes) || !string.IsNullOrEmpty(Model.AdminNotes))
+            {
+                <div class="row mb-4">
+                    <div class="col-12">
+                        <h5 class="border-bottom pb-2 mb-3">
+                            <i class="fas fa-sticky-note me-2 text-primary"></i>Notes
+                        </h5>
+                    </div>
+                    @if (!string.IsNullOrEmpty(Model.Notes))
+                    {
+                        <div class="col-md-6">
+                            <div class="alert alert-light">
+                                <h6 class="alert-heading">
+                                    <i class="fas fa-user-tie me-1"></i>Sales Notes
+                                </h6>
+                                <p class="mb-0">@Model.Notes</p>
+                            </div>
+                        </div>
+                    }
+                    @if (!string.IsNullOrEmpty(Model.AdminNotes))
+                    {
+                        <div class="col-md-6">
+                            <div class="alert alert-info">
+                                <h6 class="alert-heading">
+                                    <i class="fas fa-user-shield me-1"></i>Admin Notes
+                                </h6>
+                                <p class="mb-0">@Model.AdminNotes</p>
+                            </div>
+                        </div>
+                    }
+                </div>
+            }
+
+            <!-- Summary Statistics -->
+            <div class="row mb-4">
+                <div class="col-12">
+                    <h5 class="border-bottom pb-2 mb-3">
+                        <i class="fas fa-chart-pie me-2 text-primary"></i>Summary
+                    </h5>
+                </div>
+                <div class="col-md-3">
+                    <div class="summary-card text-center">
+                        <i class="fas fa-graduation-cap fa-2x text-primary mb-2"></i>
+                        <h4>@Model.QuotationDetails.Count</h4>
+                        <small class="text-muted">Course Types</small>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="summary-card text-center">
+                        <i class="fas fa-users fa-2x text-info mb-2"></i>
+                        <h4>@Model.TotalStudents</h4>
+                        <small class="text-muted">Total Students</small>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="summary-card text-center">
+                        <i class="fas fa-calculator fa-2x text-success mb-2"></i>
+                        <h4>QAR @Model.TotalAmount.ToString("N2")</h4>
+                        <small class="text-muted">Total Amount</small>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="summary-card text-center">
+                        @if (Model.QuotationDetails.Any(qd => qd.IsCustomPrice))
+                        {
+                            <i class="fas fa-edit fa-2x text-warning mb-2"></i>
+                            <h6 class="text-warning">Custom</h6>
+                            <small class="text-muted">Pricing Applied</small>
+                        }
+                        else
+                        {
+                            <i class="fas fa-tag fa-2x text-secondary mb-2"></i>
+                            <h6 class="text-secondary">Standard</h6>
+                            <small class="text-muted">Pricing Applied</small>
+                        }
+                    </div>
+                </div>
+            </div>
+
+            <!-- Course Details Section -->
+            <div class="row">
+                <div class="col-12">
+                    <h5 class="border-bottom pb-2 mb-3">
+                        <i class="fas fa-list-alt me-2 text-primary"></i>Course Details & Pricing
+                    </h5>
+                    
+                    <div class="table-responsive">
+                        <table class="table table-hover table-striped">
+                            <thead class="table-dark">
+                                <tr>
+                                    <th scope="col"><i class="fas fa-graduation-cap me-1"></i>Course</th>
+                                    <th scope="col"><i class="fas fa-car me-1"></i>Vehicle Type</th>
+                                    <th scope="col"><i class="fas fa-star me-1"></i>Course Type</th>
+                                    <th scope="col"><i class="fas fa-users me-1"></i>Students</th>
+                                    <th scope="col"><i class="fas fa-money-bill-wave me-1"></i>Unit Pricing</th>
+                                    <th scope="col"><i class="fas fa-calculator me-1"></i>Line Total</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var detail in Model.QuotationDetails)
+                                {
+                                    <tr>
+                                        <td>
+                                            <div class="fw-bold">@detail.Course.CourseName</div>
+                                            <small class="text-muted">@detail.Course.CourseId</small>
+                                        </td>
+                                        <td>
+                                            <span class="badge bg-secondary">
+                                                <i class="fas fa-car me-1"></i>@detail.Course.VehicleType
+                                            </span>
+                                        </td>
+                                        <td>
+                                            <span class="badge bg-info text-dark">
+                                                <i class="fas fa-star me-1"></i>@detail.CourseType.TypeName
+                                            </span>
+                                        </td>
+                                        <td>
+                                            @if (detail.TotalStudentsForThisDetail > 0)
+                                            {
+                                                <div>
+                                                    @if ((detail.FullCourseStudentCount ?? 0) > 0)
+                                                    {
+                                                        <div class="small mb-1">
+                                                            <span class="badge bg-primary">
+                                                                <i class="fas fa-certificate me-1"></i>
+                                                                Full Course: @detail.FullCourseStudentCount
+                                                            </span>
+                                                        </div>
+                                                    }
+                                                    @if ((detail.HalfCourseStudentCount ?? 0) > 0)
+                                                    {
+                                                        <div class="small">
+                                                            <span class="badge bg-info">
+                                                                <i class="fas fa-certificate me-1"></i>
+                                                                Half Course: @detail.HalfCourseStudentCount
+                                                            </span>
+                                                        </div>
+                                                    }
+                                                </div>
+                                            }
+                                            else
+                                            {
+                                                <span class="text-muted">
+                                                    <i class="fas fa-minus me-1"></i>Not specified
+                                                </span>
+                                            }
+                                        </td>
+                                        <td>
+                                            <div class="pricing-details">
+                                                <div class="small mb-1">
+                                                    <strong>Full Course:</strong>
+                                                    <span class="text-success">QAR @detail.FullCoursePrice.ToString("N2")</span>
+                                                </div>
+                                                <div class="small mb-1">
+                                                    <strong>Half Course:</strong>
+                                                    <span class="text-success">QAR @detail.HalfCoursePrice.ToString("N2")</span>
+                                                </div>
+                                                <div class="mt-1">
+                                                    @if (detail.IsCustomPrice)
+                                                    {
+                                                        <span class="badge bg-warning text-dark">
+                                                            <i class="fas fa-edit me-1"></i>Custom Pricing
+                                                        </span>
+                                                    }
+                                                    else
+                                                    {
+                                                        <span class="badge bg-success">
+                                                            <i class="fas fa-tag me-1"></i>Standard Pricing
+                                                        </span>
+                                                    }
+                                                </div>
+                                            </div>
+                                        </td>
+                                        <td>
+                                            <div class="text-end">
+                                                <h5 class="text-success mb-0">
+                                                    QAR @detail.TotalCost.ToString("N2")
+                                                </h5>
+                                                @if (detail.TotalCost == 0)
+                                                {
+                                                    <small class="text-muted">(No students specified)</small>
+                                                }
+                                                else
+                                                {
+                                                    <small class="text-muted">
+                                                        @{
+                                                            var fullCost = (detail.FullCourseStudentCount ?? 0) * detail.FullCoursePrice;
+                                                            var halfCost = (detail.HalfCourseStudentCount ?? 0) * detail.HalfCoursePrice;
+                                                        }
+                                                        @if (fullCost > 0 && halfCost > 0)
+                                                        {
+                                                            <div>Full: QAR @fullCost.ToString("N2")</div>
+                                                            <div>Half: QAR @halfCost.ToString("N2")</div>
+                                                        }
+                                                        else if (fullCost > 0)
+                                                        {
+                                                            <div>Full course pricing</div>
+                                                        }
+                                                        else if (halfCost > 0)
+                                                        {
+                                                            <div>Half course pricing</div>
+                                                        }
+                                                    </small>
+                                                }
+                                            </div>
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                            <tfoot>
+                                <tr class="table-success">
+                                    <th colspan="5" class="text-end fs-5">
+                                        <i class="fas fa-calculator me-2"></i>Grand Total:
+                                    </th>
+                                    <th class="text-end">
+                                        <h4 class="text-success mb-0">
+                                            QAR @Model.TotalAmount.ToString("N2")
+                                        </h4>
+                                    </th>
+                                </tr>
+                            </tfoot>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Footer with Action History -->
+        <div class="card-footer bg-light">
+            <div class="row align-items-center">
+                <div class="col-md-8">
+                    <div class="d-flex align-items-center">
+                        <i class="fas fa-history me-2 text-muted"></i>
+                        <div>
+                            <small class="text-muted d-block">Status History</small>
+                            <div class="status-timeline">
+                                <span class="badge bg-secondary me-2">
+                                    <i class="fas fa-plus me-1"></i>Created: @Model.CreatedAt.ToString("dd MMM yyyy, hh:mm tt")
+                                </span>
+                                @if (Model.ReviewedAt.HasValue)
+                                {
+                                    <span class="badge 
+                                        @(Model.QuotationStatusId == 2 ? "bg-success" : "bg-danger") me-2">
+                                        <i class="fas @(Model.QuotationStatusId == 2 ? "fa-check" : "fa-times") me-1"></i>
+                                        @(Model.QuotationStatusId == 2 ? "Approved" : "Declined"): @Model.ReviewedAt.Value.ToString("dd MMM yyyy, hh:mm tt")
+                                    </span>
+                                }
+                                else
+                                {
+                                    <span class="badge bg-warning text-dark">
+                                        <i class="fas fa-clock me-1"></i>Awaiting Review
+                                    </span>
+                                }
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-4 text-end">
+                    @if (Model.QuotationStatusId == 2)
+                    {
+                        <span class="text-success">
+                            <i class="fas fa-check-circle me-1"></i>Ready for Client
+                        </span>
+                    }
+                    else if (Model.QuotationStatusId == 3)
+                    {
+                        <span class="text-danger">
+                            <i class="fas fa-times-circle me-1"></i>Review Required
+                        </span>
+                    }
+                    else
+                    {
+                        <span class="text-warning">
+                            <i class="fas fa-hourglass-half me-1"></i>In Review Queue
+                        </span>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Additional Actions Card -->
+    <div class="card shadow-sm">
+        <div class="card-header">
+            <h5 class="mb-0">
+                <i class="fas fa-cogs me-2"></i>Available Actions
+            </h5>
+        </div>
+        <div class="card-body">
+            <div class="row">
+                <div class="col-md-6">
+                    <h6><i class="fas fa-file me-1"></i>Documentation</h6>
+                    <div class="d-grid gap-2">
+                        <a href="@Url.Action("DownloadQuotationHtmlPdfWithBase64", "Report", new { quotationId = Model.QuotationId })"
+                            class="btn btn-success btn-sm">
+                            <i class="fas fa-file-pdf me-1"></i>Download HTML PDF
+                        </a>
+                        <a href="@Url.Action("DownloadQuotationPdf", "Report", new { quotationId = Model.QuotationId })"
+                            class="btn btn-primary btn-sm">
+                            <i class="fas fa-file-alt me-1"></i>Download Report PDF
+                        </a>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <h6><i class="fas fa-share me-1"></i>Quick Actions</h6>
+                    <div class="d-grid gap-2">
+                        <a href="@Url.Action("Create", "Quotation")" class="btn btn-outline-primary btn-sm">
+                            <i class="fas fa-plus me-1"></i>Create Similar Quotation
+                        </a>
+                        @if (userRole == "Sales")
+                        {
+                            <a href="@Url.Action("List", "Quotation")" class="btn btn-outline-secondary btn-sm">
+                                <i class="fas fa-list me-1"></i>My Quotations
+                            </a>
+                        }
+                        else
+                        {
+                            <a href="@Url.Action("Review", "Quotation")" class="btn btn-outline-warning btn-sm">
+                                <i class="fas fa-tasks me-1"></i>Review Queue
+                            </a>
+                        }
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .info-card {
+        display: flex;
+        align-items: center;
+        background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+        padding: 1.25rem;
+        border-radius: 10px;
+        border-left: 4px solid #007bff;
+        transition: all 0.3s ease;
+        box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+    }
+
+    .info-card:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+    }
+
+    .summary-card {
+        background: linear-gradient(135deg, #ffffff 0%, #f8f9fa 100%);
+        padding: 2rem 1rem;
+        border-radius: 10px;
+        border: 1px solid #e9ecef;
+        transition: all 0.3s ease;
+        box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+        height: 100%;
+    }
+
+    .summary-card:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 8px 16px rgba(0,0,0,0.1);
+    }
+
+    .pricing-details {
+        background: #f8f9fa;
+        padding: 0.75rem;
+        border-radius: 6px;
+        border: 1px solid #dee2e6;
+    }
+
+    .status-timeline {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+        align-items: center;
+    }
+
+    .table th {
+        font-weight: 600;
+        font-size: 0.9rem;
+        border-top: none;
+    }
+
+    .table-hover tbody tr:hover {
+        background-color: rgba(0, 123, 255, 0.05);
+    }
+
+    .badge {
+        font-size: 0.75rem;
+    }
+
+    .card {
+        border: none;
+        box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+    }
+
+    .card-header {
+        background: linear-gradient(135deg, #fff 0%, #f8f9fa 100%);
+        border-bottom: 2px solid #e9ecef;
+    }
+
+    .breadcrumb {
+        background: transparent;
+        padding: 0;
+        margin-bottom: 0.5rem;
+    }
+
+    .breadcrumb-item + .breadcrumb-item::before {
+        content: ">";
+        color: #6c757d;
+    }
+
+    .btn-group .dropdown-menu {
+        box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+    }
+
+    @@media (max-width: 768px) {
+        .summary-card {
+            margin-bottom: 1rem;
+        }
+        
+        .info-card {
+            margin-bottom: 1rem;
+        }
+    }
+</style>
+
+<script>
+    $(document).ready(function() {
+        // Initialize tooltips
+        $('[data-bs-toggle="tooltip"]').tooltip();
+        
+        // Add smooth animations
+        $('.card').addClass('animated fadeIn');
+        
+        // Print functionality (if needed)
+        $('#printQuotation').on('click', function() {
+            window.print();
+        });
+        
+        // Responsive table handling
+        if ($(window).width() < 768) {
+            $('.table-responsive').addClass('table-responsive-sm');
+        }
+    });
+</script>

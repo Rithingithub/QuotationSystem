@@ -1,0 +1,392 @@
+﻿@model List<QuotationSystem.Models.Quotation>
+@{
+    ViewBag.Title = "Pending Quotations";
+    var userRole = ViewBag.UserRole?.ToString();
+}
+
+<div class="container-fluid py-4">
+    <!-- Success/Error Messages -->
+    @if (TempData["SuccessMessage"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show" role="alert">
+            <i class="fas fa-check-circle me-2"></i>@TempData["SuccessMessage"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    }
+
+    @if (TempData["ErrorMessage"] != null)
+    {
+        <div class="alert alert-danger alert-dismissible fade show" role="alert">
+            <i class="fas fa-exclamation-circle me-2"></i>@TempData["ErrorMessage"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    }
+
+    <!-- Header -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2>
+            <i class="fas fa-clock text-warning me-2"></i>Pending Quotations
+            <small class="text-muted">(Awaiting Admin Approval)</small>
+        </h2>
+    </div>
+
+    <!-- Statistics Cards -->
+    @Html.Partial("~/Views/Partials/QuotationCountWidget.cshtml", Model)
+
+    @if (!Model.Any())
+    {
+        <div class="card shadow-sm">
+            <div class="card-body text-center py-5">
+                <i class="fas fa-clock fa-4x text-warning mb-3"></i>
+                <h4 class="text-muted">No pending quotations found</h4>
+                <p class="text-muted">
+                    You don't have any quotations awaiting approval. All your submitted quotations have been reviewed!
+                </p>
+                <div class="mt-4">
+                    <a href="@Url.Action("Create")" class="btn btn-primary me-2">
+                        <i class="fas fa-plus me-1"></i>Create New Quotation
+                    </a>
+                </div>
+            </div>
+        </div>
+    }
+    else
+    {
+        <div class="alert alert-info mb-4">
+            <i class="fas fa-info-circle me-2"></i>
+            <strong>@(ViewBag.PendingCount ?? Model.Count) quotation(s)</strong> are currently pending admin approval. You'll be notified once they're reviewed.
+        </div>
+
+        @foreach (var quotation in Model)
+        {
+            <div class="card mb-4 shadow-sm pending-quotation-card">
+                <div class="card-header bg-warning bg-opacity-10 border-warning">
+                    <div class="row align-items-center">
+                        <div class="col-md-8">
+                            <h5 class="mb-0">
+                                <i class="fas fa-building me-2 text-warning"></i>@quotation.CompanyName
+                                <small class="text-muted">(ID: #@quotation.QuotationId)</small>
+                            </h5>
+                            <div class="mt-1">
+                                <small class="text-muted me-3">
+                                    <i class="fas fa-calendar me-1"></i>Submitted: @quotation.CreatedAt.ToString("dd MMM yyyy, hh:mm tt")
+                                </small>
+                                <small class="text-muted">
+                                    <i class="fas fa-hourglass-half me-1"></i>
+                                    @{
+                                        var daysPending = (DateTime.Now - quotation.CreatedAt).Days;
+                                    }
+                                    @if (daysPending == 0)
+                                    {
+                                        <span class="text-success">Submitted today</span>
+                                    }
+                                    else if (daysPending == 1)
+                                    {
+                                        <span class="text-info">1 day pending</span>
+                                    }
+                                    else if (daysPending <= 3)
+                                    {
+                                        <span class="text-warning">@daysPending days pending</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="text-danger">@daysPending days pending</span>
+                                    }
+                                </small>
+                            </div>
+                        </div>
+                        <div class="col-md-4 text-end">
+                            <span class="badge bg-warning text-dark fs-6 pulse-animation">
+                                <i class="fas fa-clock me-1"></i>Pending Review
+                            </span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card-body">
+                    <!-- Contact Information -->
+                    <div class="row mb-4">
+                        <div class="col-md-4">
+                            <div class="info-card">
+                                <i class="fas fa-envelope text-warning me-2"></i>
+                                <div>
+                                    <small class="text-muted d-block">Email Address</small>
+                                    <strong>@quotation.Email</strong>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="info-card">
+                                <i class="fas fa-phone text-warning me-2"></i>
+                                <div>
+                                    <small class="text-muted d-block">Contact Details</small>
+                                    <strong>@quotation.ContactDetails</strong>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="info-card">
+                                <i class="fas fa-user text-warning me-2"></i>
+                                <div>
+                                    <small class="text-muted d-block">Contact Person</small>
+                                    <strong>@(quotation.ContactPerson ?? "Not specified")</strong>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    @if (!string.IsNullOrEmpty(quotation.Notes))
+                    {
+                        <div class="alert alert-light mb-4">
+                            <i class="fas fa-sticky-note text-secondary me-2"></i>
+                            <strong>Your Notes:</strong> @quotation.Notes
+                        </div>
+                    }
+
+                    <!-- Course Details -->
+                    <div class="accordion" id="accordion@(quotation.QuotationId)">
+                        <div class="accordion-item">
+                            <h2 class="accordion-header" id="heading@(quotation.QuotationId)">
+                                <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse"
+                                        data-bs-target="#collapse@(quotation.QuotationId)" aria-expanded="false"
+                                        aria-controls="collapse@(quotation.QuotationId)">
+                                    <div class="w-100 d-flex justify-content-between align-items-center me-3">
+                                        <div>
+                                            <i class="fas fa-graduation-cap me-2"></i>Course Details & Pricing
+                                        </div>
+                                        <div class="d-flex gap-2">
+                                            @if (quotation.QuotationDetails.Any(qd => qd.IsCustomPrice))
+                                            {
+                                                <span class="badge bg-warning text-dark">
+                                                    <i class="fas fa-edit me-1"></i>Custom Pricing
+                                                </span>
+                                            }
+                                            <span class="badge bg-primary">@quotation.QuotationDetails.Count Course(s)</span>
+                                            @if (quotation.TotalStudents > 0)
+                                            {
+                                                <span class="badge bg-info">@quotation.TotalStudents Students</span>
+                                            }
+                                            <span class="badge bg-warning text-dark fw-bold">QAR @quotation.TotalAmount.ToString("N2")</span>
+                                        </div>
+                                    </div>
+                                </button>
+                            </h2>
+                            <div id="collapse@(quotation.QuotationId)" class="accordion-collapse collapse"
+                                 aria-labelledby="heading@(quotation.QuotationId)" data-bs-parent="#accordion@(quotation.QuotationId)">
+                                <div class="accordion-body">
+                                    <div class="table-responsive">
+                                        <table class="table table-hover">
+                                            <thead class="table-warning">
+                                                <tr>
+                                                    <th><i class="fas fa-graduation-cap me-1"></i>Course</th>
+                                                    <th><i class="fas fa-car me-1"></i>Vehicle</th>
+                                                    <th><i class="fas fa-star me-1"></i>Type</th>
+                                                    <th><i class="fas fa-users me-1"></i>Students</th>
+                                                    <th><i class="fas fa-money-bill-wave me-1"></i>Pricing</th>
+                                                    <th><i class="fas fa-calculator me-1"></i>Total</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                @foreach (var detail in quotation.QuotationDetails)
+                                                {
+                                                    <tr>
+                                                        <td class="fw-bold">@detail.Course.CourseName</td>
+                                                        <td>
+                                                            <span class="badge bg-secondary">
+                                                                @detail.Course.VehicleType
+                                                            </span>
+                                                        </td>
+                                                        <td>
+                                                            <span class="badge bg-info text-dark">
+                                                                @detail.CourseType.TypeName
+                                                            </span>
+                                                        </td>
+                                                        <td>
+                                                            @if (detail.TotalStudentsForThisDetail > 0)
+                                                            {
+                                                                <div>
+                                                                    @if ((detail.FullCourseStudentCount ?? 0) > 0)
+                                                                    {
+                                                                        <div class="small">
+                                                                            <i class="fas fa-certificate text-primary me-1"></i>
+                                                                            Full: @detail.FullCourseStudentCount
+                                                                        </div>
+                                                                    }
+                                                                    @if ((detail.HalfCourseStudentCount ?? 0) > 0)
+                                                                    {
+                                                                        <div class="small">
+                                                                            <i class="fas fa-certificate text-info me-1"></i>
+                                                                            Half: @detail.HalfCourseStudentCount
+                                                                        </div>
+                                                                    }
+                                                                </div>
+                                                            }
+                                                            else
+                                                            {
+                                                                <span class="text-muted">Not specified</span>
+                                                            }
+                                                        </td>
+                                                        <td>
+                                                            <div class="pricing-info">
+                                                                <div class="small">
+                                                                    <strong>Full:</strong> QAR @detail.FullCoursePrice.ToString("N2")
+                                                                </div>
+                                                                <div class="small">
+                                                                    <strong>Half:</strong> QAR @detail.HalfCoursePrice.ToString("N2")
+                                                                </div>
+                                                                @if (detail.IsCustomPrice)
+                                                                {
+                                                                    <span class="badge bg-warning text-dark small mt-1">Custom</span>
+                                                                }
+                                                                else
+                                                                {
+                                                                    <span class="badge bg-success small mt-1">Standard</span>
+                                                                }
+                                                            </div>
+                                                        </td>
+                                                        <td class="fw-bold text-success">
+                                                            QAR @detail.TotalCost.ToString("N2")
+                                                            @if (detail.TotalCost == 0)
+                                                            {
+                                                                <div class="small text-muted">(No students)</div>
+                                                            }
+                                                        </td>
+                                                    </tr>
+                                                }
+                                            </tbody>
+                                            <tfoot class="table-light">
+                                                <tr class="fw-bold">
+                                                    <th colspan="5" class="text-end">
+                                                        <i class="fas fa-calculator me-1"></i>Grand Total:
+                                                    </th>
+                                                    <th class="text-success fs-5">
+                                                        QAR @quotation.TotalAmount.ToString("N2")
+                                                    </th>
+                                                </tr>
+                                            </tfoot>
+                                        </table>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Action Section -->
+                <div class="card-footer bg-light d-flex justify-content-between align-items-center">
+                    <div class="text-muted">
+                        <i class="fas fa-info-circle me-1"></i>
+                        Status: <span class="text-warning fw-bold">Pending Admin Review</span>
+                        <span class="ms-2">since @quotation.CreatedAt.ToString("dd MMM yyyy")</span>
+                    </div>
+
+                    <div class="d-flex gap-2">
+                        <a href="@Url.Action("Details", "Quotation", new { id = quotation.QuotationId })"
+                           class="btn btn-outline-primary btn-sm">
+                            <i class="fas fa-eye me-1"></i>View Details
+                        </a>
+                        <a href="@Url.Action("Edit", "Quotation", new { id = quotation.QuotationId })"
+                           class="btn btn-warning btn-sm">
+                            <i class="fas fa-edit me-1"></i>Edit
+                        </a>
+                        <div class="btn-group" role="group">
+                            <button type="button" class="btn btn-outline-secondary btn-sm dropdown-toggle"
+                                    data-bs-toggle="dropdown" aria-expanded="false" disabled>
+                                <i class="fas fa-download me-1"></i>Preview PDF
+                            </button>
+                            <ul class="dropdown-menu">
+                                <li>
+                                    <a class="dropdown-item text-muted" href="#" onclick="return false;">
+                                        <i class="fas fa-file-pdf me-2 text-muted"></i>Available after approval
+                                    </a>
+                                </li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        }
+    }
+</div>
+
+<style>
+    a:link, a:visited, a:hover, a:active {
+        text-decoration: none;
+    }
+
+    .pending-quotation-card {
+        border-left: 4px solid #ffc107;
+        transition: all 0.3s ease;
+    }
+
+        .pending-quotation-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(0,0,0,0.15) !important;
+        }
+
+    .info-card {
+        display: flex;
+        align-items: center;
+        background: #f8f9fa;
+        padding: 1rem;
+        border-radius: 8px;
+        border-left: 3px solid #ffc107;
+        height: 100%;
+    }
+
+    .pricing-info {
+        min-width: 140px;
+    }
+
+    .pulse-animation {
+        animation: pulse 2s infinite;
+    }
+
+    @@keyframes pulse {
+        0% {
+            transform: scale(1);
+        }
+
+        50% {
+            transform: scale(1.05);
+        }
+
+        100% {
+            transform: scale(1);
+        }
+    }
+
+    .accordion-button:not(.collapsed) {
+        background-color: #fff3cd;
+        border-bottom-color: #ffc107;
+    }
+
+    .table th {
+        border-top: none;
+        font-weight: 600;
+        font-size: 0.9rem;
+    }
+
+    .table-hover tbody tr:hover {
+        background-color: rgba(255, 193, 7, 0.05);
+    }
+</style>
+
+<script>
+    $(document).ready(function() {
+        // Add tooltips
+        $('[data-bs-toggle="tooltip"]').tooltip();
+
+        // Smooth scrolling for large lists
+        if ($('.pending-quotation-card').length > 3) {
+            $('html, body').animate({
+                scrollTop: $('.pending-quotation-card:first').offset().top - 100
+            }, 1000);
+        }
+
+        // Auto-refresh every 5 minutes to check for status updates
+        setInterval(function() {
+            location.reload();
+        }, 300000);
+    });
+</script>

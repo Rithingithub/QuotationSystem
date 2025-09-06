@@ -1,386 +1,719 @@
-﻿@model List<QuotationSystem.Models.Quotation>
-
-@{
-    ViewData["Title"] = "Quotation Management";
+﻿@{
+    ViewBag.Title = "Home";
 }
 
-<style>
-    .quotation-header {
-        background: linear-gradient(135deg, #ff6b35 0%, #f7931e 100%);
-        color: white;
-        padding: 2rem 0;
-        margin-bottom: 2rem;
-        border-radius: 0 0 15px 15px;
-    }
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quotation Dashboard</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root {
+            --primary-color: #2c3e50;
+            --secondary-color: #34495e;
+            --success-color: #27ae60;
+            --warning-color: #f39c12;
+            --danger-color: #e74c3c;
+            --light-bg: #f8f9fa;
+            --border-color: #dee2e6;
+        }
 
-    .quotation-card {
-        background: white;
-        border-radius: 12px;
-        box-shadow: 0 4px 15px rgba(0,0,0,0.1);
-        transition: transform 0.3s ease, box-shadow 0.3s ease;
-        border: none;
-        overflow: hidden;
-    }
+        body {
+            background-color: var(--light-bg);
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            color: #2c3e50;
+        }
 
-    .quotation-card:hover {
-        transform: translateY(-5px);
-        box-shadow: 0 8px 25px rgba(0,0,0,0.15);
-    }
+        .dashboard-header {
+            background: white;
+            border-bottom: 1px solid var(--border-color);
+            padding: 1.5rem 0;
+            margin-bottom: 2rem;
+        }
 
-    .quotation-header-section {
-        background: linear-gradient(135deg, #8B4513 0%, #A0522D 100%);
-        color: white;
-        padding: 1.5rem;
-        position: relative;
-    }
+        .stat-card {
+            background: white;
+            border-radius: 8px;
+            border: 1px solid var(--border-color);
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
 
-    .quotation-header-section::before {
-        content: '';
-        position: absolute;
-        top: 0;
-        left: 0;
-        right: 0;
-        bottom: 0;
-        background: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><pattern id="grain" width="100" height="100" patternUnits="userSpaceOnUse"><circle cx="25" cy="25" r="1" fill="white" opacity="0.1"/><circle cx="75" cy="75" r="1" fill="white" opacity="0.1"/><circle cx="50" cy="10" r="1" fill="white" opacity="0.1"/></pattern></defs><rect width="100" height="100" fill="url(%23grain)"/></svg>') repeat;
-        opacity: 0.3;
-    }
+            .stat-card:hover {
+                transform: translateY(-2px);
+                box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+            }
 
-    .quotation-header-section h5 {
-        margin: 0;
-        font-weight: 600;
-        position: relative;
-        z-index: 1;
-    }
+            .stat-card .card-body {
+                padding: 1.5rem;
+            }
 
-    .quotation-body {
-        padding: 1.5rem;
-    }
+        .stat-number {
+            font-size: 2rem;
+            font-weight: 700;
+            margin-bottom: 0.5rem;
+        }
 
-    .info-row {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        padding: 0.75rem 0;
-        border-bottom: 1px solid #f0f0f0;
-    }
+        .stat-label {
+            font-size: 0.9rem;
+            color: #6c757d;
+            margin-bottom: 0.25rem;
+        }
 
-    .info-row:last-child {
-        border-bottom: none;
-    }
+        .stat-name {
+            font-size: 1rem;
+            font-weight: 600;
+            color: var(--primary-color);
+        }
 
-    .info-label {
-        font-weight: 600;
-        color: #666;
-        font-size: 0.9rem;
-    }
+        .quotation-card {
+            background: white;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            margin-bottom: 1rem;
+            transition: all 0.3s ease;
+        }
 
-    .info-value {
-        color: #333;
-        font-weight: 500;
-    }
+            .quotation-card:hover {
+                transform: translateY(-1px);
+                box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+            }
 
-    .status-badge {
-        padding: 0.4rem 0.8rem;
-        border-radius: 20px;
-        font-size: 0.8rem;
-        font-weight: 600;
-        text-transform: uppercase;
-        letter-spacing: 0.5px;
-    }
+        .quotation-header {
+            padding: 1rem 1.5rem;
+            border-bottom: 1px solid var(--border-color);
+            background: #fafafa;
+        }
 
-    .status-approved {
-        background: #d4edda;
-        color: #155724;
-    }
+        .quotation-body {
+            padding: 1.5rem;
+        }
 
-    .status-declined {
-        background: #f8d7da;
-        color: #721c24;
-    }
+        .status-badge {
+            padding: 0.25rem 0.75rem;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: 600;
+        }
 
-    .status-pending {
-        background: #fff3cd;
-        color: #856404;
-    }
+        .status-pending {
+            background-color: #fff3cd;
+            color: #856404;
+        }
 
-    .course-section {
-        background: #f8f9fa;
-        border-radius: 8px;
-        padding: 1rem;
-        margin: 1rem 0;
-    }
+        .status-approved {
+            background-color: #d4edda;
+            color: #155724;
+        }
 
-    .course-item {
-        background: white;
-        border: 1px solid #e9ecef;
-        border-radius: 6px;
-        padding: 0.75rem;
-        margin-bottom: 0.75rem;
-        transition: all 0.3s ease;
-    }
+        .status-declined {
+            background-color: #f8d7da;
+            color: #721c24;
+        }
 
-    .course-item:hover {
-        border-color: #ff6b35;
-        box-shadow: 0 2px 8px rgba(255,107,53,0.1);
-    }
+        .info-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1rem;
+            margin-bottom: 1rem;
+        }
 
-    .course-item:last-child {
-        margin-bottom: 0;
-    }
+        .info-item {
+            display: flex;
+            flex-direction: column;
+        }
 
-    .course-name {
-        font-weight: 600;
-        color: #333;
-        margin-bottom: 0.5rem;
-    }
+        .info-label {
+            font-size: 0.8rem;
+            color: #6c757d;
+            margin-bottom: 0.25rem;
+        }
 
-    .course-details {
-        font-size: 0.85rem;
-        color: #666;
-    }
+        .info-value {
+            font-weight: 600;
+            color: var(--primary-color);
+        }
 
-    .price-tag {
-        background: #ff6b35;
-        color: white;
-        padding: 0.25rem 0.5rem;
-        border-radius: 4px;
-        font-size: 0.8rem;
-        font-weight: 600;
-        margin-right: 0.5rem;
-    }
+        .chart-container {
+            background: white;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 2rem;
+            margin-bottom: 2rem;
+        }
 
-    .enquiry-section {
-        background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
-        border-radius: 12px;
-        padding: 1.5rem;
-        margin-top: 1.5rem;
-        border: 1px solid #dee2e6;
-    }
+        .back-btn {
+            background: var(--secondary-color);
+            color: white;
+            border: none;
+            padding: 0.5rem 1rem;
+            border-radius: 6px;
+            font-size: 0.9rem;
+            transition: all 0.3s ease;
+        }
 
-    .enquiry-title {
-        color: #8B4513;
-        font-weight: 600;
-        margin-bottom: 1rem;
-        display: flex;
-        align-items: center;
-    }
+            .back-btn:hover {
+                background: var(--primary-color);
+                color: white;
+            }
 
-    .enquiry-title::before {
-        content: '✉';
-        margin-right: 0.5rem;
-        font-size: 1.2rem;
-    }
+        .section-title {
+            font-size: 1.25rem;
+            font-weight: 600;
+            margin-bottom: 1.5rem;
+            color: var(--primary-color);
+        }
 
-    .form-control {
-        border-radius: 8px;
-        border: 1px solid #ddd;
-        padding: 0.75rem;
-        transition: all 0.3s ease;
-    }
+        .loading {
+            text-align: center;
+            padding: 2rem;
+            color: #6c757d;
+        }
 
-    .form-control:focus {
-        border-color: #ff6b35;
-        box-shadow: 0 0 0 0.2rem rgba(255,107,53,0.25);
-    }
+        .empty-state {
+            text-align: center;
+            padding: 3rem;
+            color: #6c757d;
+        }
 
-    .btn-submit {
-        background: linear-gradient(135deg, #ff6b35 0%, #f7931e 100%);
-        border: none;
-        color: white;
-        padding: 0.75rem 1.5rem;
-        border-radius: 8px;
-        font-weight: 600;
-        transition: all 0.3s ease;
-        text-transform: uppercase;
-        letter-spacing: 0.5px;
-    }
+        .navbar {
+            background: white !important;
+            border-bottom: 1px solid var(--border-color);
+        }
 
-    .btn-submit:hover {
-        background: linear-gradient(135deg, #e55a2b 0%, #e0851a 100%);
-        transform: translateY(-2px);
-        box-shadow: 0 4px 12px rgba(255,107,53,0.3);
-    }
+        .navbar-brand {
+            color: var(--primary-color) !important;
+            font-weight: 600;
+        }
 
-    .empty-state {
-        text-align: center;
-        padding: 3rem;
-        color: #666;
-    }
+        .user-info {
+            color: #6c757d;
+            font-size: 0.9rem;
+        }
 
-    .empty-state::before {
-        content: '📋';
-        display: block;
-        font-size: 4rem;
-        margin-bottom: 1rem;
-    }
+        /* Pending Quotations Styles */
+        .pending-quotations-section {
+            background: white;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            margin-bottom: 2rem;
+            overflow: hidden;
+        }
 
-    .company-logo {
-        width: 40px;
-        height: 40px;
-        background: linear-gradient(135deg, #ff6b35 0%, #f7931e 100%);
-        border-radius: 50%;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        color: white;
-        font-weight: bold;
-        font-size: 1.2rem;
-        margin-bottom: 1rem;
-    }
+        .pending-quotations-header {
+            background: linear-gradient(135deg, #ffc107, #ff9500);
+            color: white;
+            padding: 1rem 1.5rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
 
-    .submission-date {
-        font-size: 0.8rem;
-        color: #999;
-        font-style: italic;
-        text-align: right;
-        margin-top: 1rem;
-        padding-top: 1rem;
-        border-top: 1px solid #f0f0f0;
-    }
-</style>
+        .pending-quotation-row {
+            border-bottom: 1px solid var(--border-color);
+            padding: 1rem 1.5rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
 
-<div class="quotation-header">
+            .pending-quotation-row:hover {
+                background: #f8f9fa;
+                border-left: 4px solid var(--warning-color);
+            }
+
+            .pending-quotation-row:last-child {
+                border-bottom: none;
+            }
+
+        .quotation-info {
+            display: flex;
+            align-items: center;
+            flex: 1;
+        }
+
+        .quotation-details {
+            margin-left: 1rem;
+        }
+
+        .quotation-company {
+            font-weight: 600;
+            color: var(--primary-color);
+            margin-bottom: 0.25rem;
+        }
+
+        .quotation-meta {
+            display: flex;
+            gap: 1.5rem;
+            font-size: 0.85rem;
+            color: #6c757d;
+        }
+
+        .quotation-amount {
+            font-size: 1.1rem;
+            font-weight: 700;
+            color: var(--success-color);
+        }
+
+        .pulse-animation {
+            animation: pulse 2s infinite;
+        }
+
+        @@keyframes pulse {
+            0%
+
+        {
+            transform: scale(1);
+        }
+
+        50% {
+            transform: scale(1.05);
+        }
+
+        100% {
+            transform: scale(1);
+        }
+
+        }
+
+        .alert-pending {
+            background-color: #fff3cd;
+            border: 1px solid #ffeaa7;
+            color: #856404;
+        }
+
+        @@media (max-width: 768px) {
+            .info-grid
+
+        {
+            grid-template-columns: 1fr;
+        }
+
+        .quotation-meta {
+            flex-direction: column;
+            gap: 0.25rem;
+        }
+
+        .pending-quotation-row {
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 1rem;
+        }
+
+        }
+    </style>
+</head>
+<body>
+
     <div class="container">
-        <div class="row align-items-center">
-            <div class="col-md-8">
-                <h1 class="mb-0">
-                    <i class="fas fa-file-invoice-dollar me-3"></i>
-                    Quotation Management System
-                </h1>
-                <p class="mb-0 mt-2 opacity-75">Manage and track all quotation requests efficiently</p>
+        <!-- Admin Dashboard -->
+        <div id="adminDashboard">
+            <div class="dashboard-header">
+                <h2 class="mb-0">Dashboard Overview</h2>
+                <p class="text-muted mb-0">Manage quotations and track sales performance</p>
             </div>
-            <div class="col-md-4 text-end">
-                <div class="d-flex align-items-center justify-content-end">
-                    <div class="me-3">
-                        <small>Date: @DateTime.Now.ToString("dd/MM/yyyy")</small><br>
-                        <small>Total: @(Model?.Count ?? 0) Quotations</small>
+
+            <!-- Pending Quotations Section -->
+            <div class="pending-quotations-section" id="pendingQuotationsSection">
+                <div class="pending-quotations-header">
+                    <div>
+                        <h5 class="mb-0">
+                            <i class="fas fa-exclamation-triangle me-2"></i>
+                            Pending Quotations
+                        </h5>
+                        <small>Quotations awaiting your review</small>
                     </div>
+                    <span class="badge bg-light text-dark fs-6" id="pendingCount">0</span>
+                </div>
+                <div id="pendingQuotationsList">
+                    <div class="loading">
+                        <i class="fas fa-spinner fa-spin me-2"></i>Loading pending quotations...
+                    </div>
+                </div>
+            </div>
+
+            <!-- Sales Performance Cards -->
+            <div class="row mb-4" id="salesCards">
+                <!-- Sales cards will be populated here -->
+            </div>
+
+            <!-- Chart Section -->
+            <div class="chart-container">
+                <h4 class="section-title">Sales Performance</h4>
+                <div style="height: 400px;">
+                    <canvas id="salesChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- Sales Dashboard / Quotation List -->
+        <div id="quotationsList">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <div>
+                    <h2 class="section-title mb-0">My Quotations</h2>
+                    <p class="text-muted" id="quotationsSubtitle">View and manage your quotation requests</p>
+                </div>
+                <button class="back-btn" id="backBtn" onclick="showAdminDashboard()" style="display: none;">
+                    <i class="fas fa-arrow-left me-2"></i>Back to Dashboard
+                </button>
+            </div>
+
+            <div id="quotationsContainer">
+                <div class="loading">
+                    <i class="fas fa-spinner fa-spin me-2"></i>Loading quotations...
                 </div>
             </div>
         </div>
     </div>
-</div>
 
-<div class="container">
-    @if (Model != null && Model.Any())
-    {
-        <div class="row g-4">
-            @foreach (var q in Model)
-            {
-                <div class="col-lg-6 col-xl-4">
-                    <div class="quotation-card">
-                        <div class="quotation-header-section">
-                            <div class="d-flex align-items-center">
-                                <div class="company-logo me-3">
-                                    @(q.CompanyName.Substring(0, 1).ToUpper())
-                                </div>
-                                <div>
-                                    <h5 class="mb-1">@q.CompanyName</h5>
-                                    <small class="opacity-75">Quotation ID: #@q.QuotationId</small>
-                                </div>
-                            </div>
+    <script>
+        const currentUser = {
+            id: '@ViewBag.UserId',
+            name: '@ViewBag.UserName',
+            role: '@ViewBag.UserRole'
+        };
+
+        let chart = null;
+        let currentView = 'dashboard';
+        let selectedSalesPersonId = null;
+        let salesData = [];
+        let pendingQuotations = [];
+
+        // Initialize
+        if (currentUser.role === 'Admin') {
+            showAdminDashboard();
+        } else {
+            showSalesQuotations();
+        }
+
+        async function showAdminDashboard() {
+            currentView = 'dashboard';
+            selectedSalesPersonId = null;
+            document.getElementById('adminDashboard').style.display = 'block';
+            document.getElementById('quotationsList').style.display = 'none';
+            document.getElementById('backBtn').style.display = 'none';
+
+            // Fetch sales stats and pending quotations
+            await Promise.all([
+                fetchSalesStats(),
+                fetchPendingQuotations()
+            ]);
+
+            renderSalesCards();
+            renderChart();
+            renderPendingQuotations();
+        }
+
+        async function fetchSalesStats() {
+            const response = await fetch('/Home/GetSalesStats');
+            salesData = await response.json();
+        }
+
+        async function fetchPendingQuotations() {
+            try {
+                const response = await fetch('/Home/GetPendingQuotations');
+                pendingQuotations = await response.json();
+            } catch (error) {
+                console.error('Error fetching pending quotations:', error);
+                pendingQuotations = [];
+            }
+        }
+
+        function renderPendingQuotations() {
+            const container = document.getElementById('pendingQuotationsList');
+            const countBadge = document.getElementById('pendingCount');
+
+            countBadge.textContent = pendingQuotations.length;
+
+            if (pendingQuotations.length === 0) {
+                container.innerHTML = `
+                    <div class="text-center py-4 text-muted">
+                        <i class="fas fa-check-circle fa-2x mb-2"></i>
+                        <p class="mb-0">No pending quotations. All caught up!</p>
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = '';
+
+            pendingQuotations.forEach(quotation => {
+                const row = document.createElement('div');
+                row.className = 'pending-quotation-row';
+                row.onclick = () => redirectToReview(quotation.id);
+
+                const createdDate = new Date(quotation.createdAt);
+                const now = new Date();
+                const hoursDiff = Math.floor((now - createdDate) / (1000 * 60 * 60));
+                const isUrgent = hoursDiff > 24;
+
+                row.innerHTML = `
+                    <div class="quotation-info">
+                        <div class="text-warning">
+                            <i class="fas fa-building fa-lg ${isUrgent ? 'pulse-animation' : ''}"></i>
                         </div>
-
-                        <div class="quotation-body">
-                            <div class="info-row">
-                                <span class="info-label">Sales Person</span>
-                                <span class="info-value">@q.User.Name</span>
+                        <div class="quotation-details">
+                            <div class="quotation-company">
+                                ${quotation.companyName}
+                                ${isUrgent ? '<i class="fas fa-exclamation-circle text-danger ms-1" title="Urgent - Over 24 hours"></i>' : ''}
                             </div>
-                            <div class="info-row">
-                                <span class="info-label">Contact</span>
-                                <span class="info-value">@q.ContactDetails</span>
-                            </div>
-
-                            <div class="info-row">
-                                <span class="info-label">Email</span>
-                                <span class="info-value">@q.Email</span>
-                            </div>
-
-                            <div class="info-row">
-                                <span class="info-label">Status</span>
-                                <span class="status-badge @(q.Status == "Approved" ? "status-approved" : q.Status == "Declined" ? "status-declined" : "status-pending")">
-                                    @q.Status
-                                </span>
-                            </div>
-
-                            <div class="course-section">
-                                <div class="info-label mb-2">
-                                    <i class="fas fa-graduation-cap me-2"></i>Requested Courses
-                                </div>
-                                @foreach (var course in q.QuotationCourses)
-                                {
-                                    var option = course.CourseOption;
-                                    <div class="course-item">
-                                        <div class="course-name">
-                                            @option.Course.CourseName
-                                            <small class="text-muted">(@option.Course.VehicleType)</small>
-                                        </div>
-                                        <div class="course-details">
-                                            <strong>@option.CourseType.TypeName</strong><br>
-                                            <span class="price-tag">Full: ₹@option.FullCoursePrice</span>
-                                            <span class="price-tag">Half: ₹@option.HalfCoursePrice</span>
-                                        </div>
-                                    </div>
-                                }
-                            </div>
-
-                            <div class="submission-date">
-                                <i class="fas fa-clock me-1"></i>
-                                Submitted on @q.CreatedAt.ToShortDateString()
+                            <div class="quotation-meta">
+                                <span><i class="fas fa-user me-1"></i>${quotation.salesPerson}</span>
+                                <span><i class="fas fa-calendar me-1"></i>${createdDate.toLocaleDateString()}</span>
+                                <span><i class="fas fa-clock me-1"></i>${createdDate.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}</span>
+                                <span><i class="fas fa-graduation-cap me-1"></i>${quotation.courseCount} course(s)</span>
                             </div>
                         </div>
                     </div>
-                </div>
-            }
-        </div>
-    }
-    else
-    {
-        <div class="empty-state">
-            <h3>No Quotations Available</h3>
-            <p>There are currently no quotation requests to display.</p>
-        </div>
-    }
-</div>
+                    <div class="quotation-amount">
+                        QAR ${quotation.totalAmount.toLocaleString()}
+                    </div>
+                `;
 
-<!-- Font Awesome CDN -->
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
-
-<script>
-    // Bootstrap validation
-    (function () {
-        'use strict';
-        var forms = document.querySelectorAll('.needs-validation');
-        Array.prototype.slice.call(forms)
-            .forEach(function (form) {
-                form.addEventListener('submit', function (event) {
-                    if (!form.checkValidity()) {
-                        event.preventDefault();
-                        event.stopPropagation();
-                    }
-                    form.classList.add('was-validated');
-                }, false);
+                container.appendChild(row);
             });
-    })();
+        }
 
-    // Add smooth scrolling and form animations
-    document.addEventListener('DOMContentLoaded', function() {
-        // Animate cards on scroll
-        const cards = document.querySelectorAll('.quotation-card');
-        const observer = new IntersectionObserver((entries) => {
-            entries.forEach(entry => {
-                if (entry.isIntersecting) {
-                    entry.target.style.opacity = '1';
-                    entry.target.style.transform = 'translateY(0)';
+        function redirectToReview(quotationId) {
+            window.location.href = `/Quotation/Review`;
+        }
+
+        async function showSalesQuotations(salesPersonId = null) {
+            currentView = 'quotations';
+            selectedSalesPersonId = salesPersonId;
+            document.getElementById('adminDashboard').style.display = 'none';
+            document.getElementById('quotationsList').style.display = 'block';
+
+            if (currentUser.role === 'Admin' && salesPersonId) {
+                document.getElementById('backBtn').style.display = 'inline-block';
+                const salesPerson = salesData.find(s => s.id === salesPersonId);
+                document.querySelector('#quotationsList h2').textContent = `${salesPerson.name}'s Quotations`;
+                document.getElementById('quotationsSubtitle').textContent = `View quotations managed by ${salesPerson.name}`;
+            } else {
+                document.getElementById('backBtn').style.display = 'none';
+                document.querySelector('#quotationsList h2').textContent = 'My Quotations';
+                document.getElementById('quotationsSubtitle').textContent = 'View and manage your quotation requests';
+            }
+
+            await renderQuotations();
+        }
+
+        function renderSalesCards() {
+            const container = document.getElementById('salesCards');
+            container.innerHTML = '';
+
+            salesData.forEach(sales => {
+                const card = document.createElement('div');
+                card.className = 'col-lg-3 col-md-6 mb-3';
+                card.innerHTML = `
+                    <div class="stat-card" onclick="showSalesQuotations(${sales.id})">
+                        <div class="card-body text-center">
+                            <div class="stat-number">${sales.total}</div>
+                            <div class="stat-label">Total Quotations</div>
+                            <div class="stat-name">${sales.name}</div>
+                            <small class="text-muted mt-2 d-block">
+                                <span class="text-success">${sales.approved} Approved</span> •
+                                <span class="text-warning">${sales.pending} Pending</span> •
+                                <span class="text-danger">${sales.declined} Declined</span>
+                            </small>
+                        </div>
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        function renderChart() {
+            const ctx = document.getElementById('salesChart').getContext('2d');
+
+            if (chart) {
+                chart.destroy();
+            }
+
+            const salesNames = salesData.map(s => s.name);
+            const approvedData = salesData.map(s => s.approved);
+            const pendingData = salesData.map(s => s.pending);
+            const declinedData = salesData.map(s => s.declined);
+
+            chart = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: salesNames,
+                    datasets: [
+                        {
+                            label: 'Approved',
+                            data: approvedData,
+                            backgroundColor: '#27ae60',
+                            borderRadius: 4
+                        },
+                        {
+                            label: 'Pending',
+                            data: pendingData,
+                            backgroundColor: '#f39c12',
+                            borderRadius: 4
+                        },
+                        {
+                            label: 'Declined',
+                            data: declinedData,
+                            backgroundColor: '#e74c3c',
+                            borderRadius: 4
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        title: {
+                            display: false
+                        },
+                        legend: {
+                            display: true,
+                            position: 'top'
+                        },
+                        tooltip: {
+                            mode: 'index',
+                            intersect: false,
+                            backgroundColor: 'rgba(0,0,0,0.8)',
+                            titleColor: 'white',
+                            bodyColor: 'white',
+                            callbacks: {
+                                title: function(context) {
+                                    return context[0].label;
+                                },
+                                label: function(context) {
+                                    return context.dataset.label + ': ' + context.parsed.y;
+                                },
+                                afterBody: function(context) {
+                                    const salesIndex = context[0].dataIndex;
+                                    const sales = salesData[salesIndex];
+                                    return `Total: ${sales.total} quotations`;
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            grid: {
+                                display: false
+                            }
+                        },
+                        y: {
+                            beginAtZero: true,
+                            grid: {
+                                color: 'rgba(0,0,0,0.1)'
+                            }
+                        }
+                    },
+                    interaction: {
+                        mode: 'index',
+                        intersect: false
+                    }
                 }
             });
-        }, { threshold: 0.1 });
+        }
 
-        cards.forEach(card => {
-            card.style.opacity = '0';
-            card.style.transform = 'translateY(20px)';
-            card.style.transition = 'opacity 0.6s ease, transform 0.6s ease';
-            observer.observe(card);
-        });
-    });
-</script>
+        async function renderQuotations() {
+            const container = document.getElementById('quotationsContainer');
+            container.innerHTML = '<div class="loading"><i class="fas fa-spinner fa-spin me-2"></i>Loading quotations...</div>';
+
+            let url = '/Home/GetQuotations';
+            if (selectedSalesPersonId) {
+                url += `?userId=${selectedSalesPersonId}`;
+            }
+
+            const response = await fetch(url);
+            const quotationsData = await response.json();
+
+            if (quotationsData.length === 0) {
+                container.innerHTML = `
+                    <div class="empty-state">
+                        <i class="fas fa-file-invoice fa-3x mb-3 text-muted"></i>
+                        <h4>No Quotations Found</h4>
+                        <p>There are no quotations to display at this time.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = '';
+
+            quotationsData.forEach(quotation => {
+                const card = document.createElement('div');
+                card.className = 'quotation-card';
+                card.innerHTML = `
+                    <div class="quotation-header">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div>
+                                <h5 class="mb-1">${quotation.companyName}</h5>
+                                <small class="text-muted">Quotation #${quotation.id}</small>
+                            </div>
+                            <span class="status-badge status-${quotation.status.toLowerCase()}">${quotation.status}</span>
+                        </div>
+                    </div>
+                    <div class="quotation-body">
+                        <div class="info-grid">
+                            <div class="info-item">
+                                <div class="info-label">Sales Person</div>
+                                <div class="info-value">${quotation.salesPerson}</div>
+                            </div>
+                            <div class="info-item">
+                                <div class="info-label">Contact Person</div>
+                                <div class="info-value">${quotation.contactPerson || 'N/A'}</div>
+                            </div>
+                            <div class="info-item">
+                                <div class="info-label">Contact Number</div>
+                                <div class="info-value">${quotation.contactDetails}</div>
+                            </div>
+                            <div class="info-item">
+                                <div class="info-label">Email</div>
+                                <div class="info-value">${quotation.email}</div>
+                            </div>
+                            <div class="info-item">
+                                <div class="info-label">Total Amount</div>
+                                <div class="info-value">QAR ${quotation.totalAmount.toLocaleString()}</div>
+                            </div>
+                            <div class="info-item">
+                                <div class="info-label">Created Date</div>
+                                <div class="info-value">${new Date(quotation.createdAt).toLocaleDateString()}</div>
+                            </div>
+                        </div>
+                        <div class="mt-3">
+                            <div class="info-label mb-2">Requested Courses</div>
+                            ${quotation.courses.map(course => `
+                                <div class="d-flex justify-content-between align-items-start mb-2 p-2 bg-light rounded">
+                                    <div>
+                                        <strong>${course.name} (${course.vehicleType})</strong>
+                                        <br><small class="text-muted">${course.type}</small>
+                                    </div>
+                                    <div class="text-end">
+                                        <div>Full: QAR ${course.fullPrice.toLocaleString()} x ${course.fullStudents} = QAR ${(course.fullPrice * course.fullStudents).toLocaleString()}</div>
+                                        <div>Half: QAR ${course.halfPrice.toLocaleString()} x ${course.halfStudents} = QAR ${(course.halfPrice * course.halfStudents).toLocaleString()}</div>
+                                    </div>
+                                </div>
+                            `).join('')}
+                        </div>
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        // Auto refresh pending quotations every 2 minutes
+        if (currentUser.role === 'Admin') {
+            setInterval(async () => {
+                if (currentView === 'dashboard') {
+                    await fetchPendingQuotations();
+                    renderPendingQuotations();
+                }
+            }, 120000);
+        }
+    </script>
+</body>
+</html>

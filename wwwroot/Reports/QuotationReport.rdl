@@ -11,7 +11,7 @@
       <am:Name>MSRB</am:Name>
       <am:Version>15.1.30001.02</am:Version>
     </am:UpdatedBy>
-    <am:LastModifiedTimestamp>2025-07-14T12:29:27.0096025Z</am:LastModifiedTimestamp>
+    <am:LastModifiedTimestamp>2025-09-06T08:51:59.1014722Z</am:LastModifiedTimestamp>
   </am:AuthoringMetadata>
   <df:DefaultFontFamily>Segoe UI</df:DefaultFontFamily>
   <AutoRefresh>0</AutoRefresh>
@@ -20,7 +20,7 @@
       <rd:SecurityType>Integrated</rd:SecurityType>
       <ConnectionProperties>
         <DataProvider>SQL</DataProvider>
-        <ConnectString>Data Source=DESKTOP-DLFHVOV;Initial Catalog=QuotationSystemDb</ConnectString>
+        <ConnectString>Data Source=RDS-IT-03;Initial Catalog=RayahQuotation</ConnectString>
         <IntegratedSecurity>true</IntegratedSecurity>
       </ConnectionProperties>
       <rd:DataSourceID>12eeab11-22a0-412e-bcde-f72ca368aedb</rd:DataSourceID>
@@ -35,25 +35,30 @@
             <Value>=Parameters!QuotationId.Value</Value>
           </QueryParameter>
         </QueryParameters>
+        <rd:UseGenericDesigner>true</rd:UseGenericDesigner>
         <CommandText>SELECT 
     q.QuotationId,
     q.CompanyName,
     q.ContactDetails,
+    q.ContactPerson,
     q.Email,
-    q.Status,
+    s.Name AS Status,
     q.CreatedAt,
     u.Name AS UserName,
     c.CourseName,
     c.VehicleType,
     ct.TypeName AS CourseTypeName,
-    co.FullCoursePrice,
-    co.HalfCoursePrice
+    qd.FullCoursePrice,
+    qd.HalfCoursePrice,
+    qd.IsCustomPrice,
+    qd.FullCourseStudentCount,
+    qd.HalfCourseStudentCount
 FROM Quotations q
 INNER JOIN Users u ON q.UserId = u.UserId
-INNER JOIN QuotationCourses qc ON q.QuotationId = qc.QuotationId
-INNER JOIN CourseOptions co ON qc.CourseOptionId = co.CourseOptionId
-INNER JOIN Courses c ON co.CourseId = c.CourseId
-INNER JOIN CourseTypes ct ON co.CourseTypeId = ct.CourseTypeId
+INNER JOIN QuotationStatuses s ON q.QuotationStatusId = s.QuotationStatusId
+INNER JOIN QuotationDetails qd ON q.QuotationId = qd.QuotationId
+INNER JOIN Courses c ON qd.CourseId = c.CourseId
+INNER JOIN CourseTypes ct ON qd.CourseTypeId = ct.CourseTypeId
 WHERE q.QuotationId = @QuotationId</CommandText>
       </Query>
       <Fields>
@@ -68,6 +73,10 @@ WHERE q.QuotationId = @QuotationId</CommandText>
         <Field Name="ContactDetails">
           <rd:TypeName>System.String</rd:TypeName>
           <DataField>ContactDetails</DataField>
+        </Field>
+        <Field Name="ContactPerson">
+          <rd:TypeName>System.String</rd:TypeName>
+          <DataField>ContactPerson</DataField>
         </Field>
         <Field Name="Email">
           <rd:TypeName>System.String</rd:TypeName>
@@ -104,6 +113,18 @@ WHERE q.QuotationId = @QuotationId</CommandText>
         <Field Name="HalfCoursePrice">
           <rd:TypeName>System.Decimal</rd:TypeName>
           <DataField>HalfCoursePrice</DataField>
+        </Field>
+        <Field Name="IsCustomPrice">
+          <rd:TypeName>System.Boolean</rd:TypeName>
+          <DataField>IsCustomPrice</DataField>
+        </Field>
+        <Field Name="FullCourseStudentCount">
+          <rd:TypeName>System.Int32</rd:TypeName>
+          <DataField>FullCourseStudentCount</DataField>
+        </Field>
+        <Field Name="HalfCourseStudentCount">
+          <rd:TypeName>System.Int32</rd:TypeName>
+          <DataField>HalfCourseStudentCount</DataField>
         </Field>
       </Fields>
     </DataSet>
@@ -162,7 +183,7 @@ WHERE q.QuotationId = @QuotationId</CommandText>
                   <Width>0.89667in</Width>
                 </TablixColumn>
                 <TablixColumn>
-                  <Width>1.23334in</Width>
+                  <Width>1.37501in</Width>
                 </TablixColumn>
               </TablixColumns>
               <TablixRows>
@@ -522,7 +543,7 @@ WHERE q.QuotationId = @QuotationId</CommandText>
             <Top>2.03833in</Top>
             <Left>0.005in</Left>
             <Height>0.44166in</Height>
-            <Width>5.48333in</Width>
+            <Width>5.62502in</Width>
             <ZIndex>1</ZIndex>
             <Style>
               <Border>
@@ -582,6 +603,10 @@ WHERE q.QuotationId = @QuotationId</CommandText>
                     <Value>Quotation For : </Value>
                     <Style />
                   </TextRun>
+                  <TextRun>
+                    <Value>=Fields!ContactPerson.Value</Value>
+                    <Style />
+                  </TextRun>
                 </TextRuns>
                 <Style />
               </Paragraph>
@@ -616,6 +641,14 @@ WHERE q.QuotationId = @QuotationId</CommandText>
                     <Value>=Fields!ContactDetails.Value</Value>
                     <Style />
                   </TextRun>
+                  <TextRun>
+                    <Value>               Status: </Value>
+                    <Style />
+                  </TextRun>
+                  <TextRun>
+                    <Value>=Fields!Status.Value</Value>
+                    <Style />
+                  </TextRun>
                 </TextRuns>
                 <Style />
               </Paragraph>
@@ -623,7 +656,7 @@ WHERE q.QuotationId = @QuotationId</CommandText>
             <Top>1.105in</Top>
             <Left>0.03833in</Left>
             <Height>0.63333in</Height>
-            <Width>5.35in</Width>
+            <Width>5.59169in</Width>
             <ZIndex>4</ZIndex>
             <Style>
               <Border>
@@ -641,7 +674,7 @@ WHERE q.QuotationId = @QuotationId</CommandText>
             <Top>0.69667in</Top>
             <Left>5.00168in</Left>
             <Height>0.25in</Height>
-            <Width>0.48666in</Width>
+            <Width>0.62834in</Width>
             <ZIndex>5</ZIndex>
             <Style>
               <Border>
@@ -691,7 +724,11 @@ WHERE q.QuotationId = @QuotationId</CommandText>
               <Paragraph>
                 <TextRuns>
                   <TextRun>
-                    <Value>DATE: </Value>
+                    <Value>DATE:</Value>
+                    <Style />
+                  </TextRun>
+                  <TextRun>
+                    <Value>=Fields!CreatedAt.Value</Value>
                     <Style />
                   </TextRun>
                 </TextRuns>
@@ -700,7 +737,7 @@ WHERE q.QuotationId = @QuotationId</CommandText>
             </Paragraphs>
             <Left>4.25334in</Left>
             <Height>0.18333in</Height>
-            <Width>1.23499in</Width>
+            <Width>1.37668in</Width>
             <ZIndex>7</ZIndex>
             <Style>
               <Border>
@@ -734,7 +771,7 @@ WHERE q.QuotationId = @QuotationId</CommandText>
             <Top>0.23333in</Top>
             <Left>4.25334in</Left>
             <Height>0.195in</Height>
-            <Width>1.23499in</Width>
+            <Width>1.37668in</Width>
             <ZIndex>8</ZIndex>
             <Style>
               <Border>
@@ -754,7 +791,7 @@ WHERE q.QuotationId = @QuotationId</CommandText>
           </Border>
         </Style>
       </Body>
-      <Width>5.48833in</Width>
+      <Width>5.63002in</Width>
       <Page>
         <PageFooter>
           <Height>0.875in</Height>
@@ -811,7 +848,7 @@ WHERE q.QuotationId = @QuotationId</CommandText>
               <Top>0.38833in</Top>
               <Left>0.03833in</Left>
               <Height>0.25in</Height>
-              <Width>5.45in</Width>
+              <Width>5.59169in</Width>
               <ZIndex>1</ZIndex>
               <Style>
                 <Border>
