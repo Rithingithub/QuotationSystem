@@ -16,7 +16,7 @@ namespace QuotationSystem.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "9.0.6")
+                .HasAnnotation("ProductVersion", "9.0.8")
                 .HasAnnotation("Relational:MaxIdentifierLength", 128);
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
@@ -159,6 +159,9 @@ namespace QuotationSystem.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("QuotationId"));
 
+                    b.Property<string>("AdminNotes")
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<string>("CompanyName")
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
@@ -174,74 +177,105 @@ namespace QuotationSystem.Migrations
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
-                    b.Property<string>("Status")
-                        .IsRequired()
+                    b.Property<string>("Notes")
                         .HasColumnType("nvarchar(max)");
+
+                    b.Property<int>("QuotationStatusId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("ReviewedAt")
+                        .HasColumnType("datetime2");
 
                     b.Property<int>("UserId")
                         .HasColumnType("int");
 
                     b.HasKey("QuotationId");
 
+                    b.HasIndex("QuotationStatusId");
+
                     b.HasIndex("UserId");
 
                     b.ToTable("Quotations");
                 });
 
-            modelBuilder.Entity("QuotationSystem.Models.QuotationCourse", b =>
+            modelBuilder.Entity("QuotationSystem.Models.QuotationDetail", b =>
                 {
-                    b.Property<int>("QuotationCourseId")
+                    b.Property<int>("QuotationDetailId")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("int");
 
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("QuotationCourseId"));
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("QuotationDetailId"));
 
-                    b.Property<int>("CourseOptionId")
+                    b.Property<int>("CourseId")
                         .HasColumnType("int");
 
-                    b.Property<int>("QuotationId")
+                    b.Property<int>("CourseTypeId")
                         .HasColumnType("int");
-
-                    b.HasKey("QuotationCourseId");
-
-                    b.HasIndex("CourseOptionId");
-
-                    b.HasIndex("QuotationId");
-
-                    b.ToTable("QuotationCourses");
-                });
-
-            modelBuilder.Entity("QuotationSystem.Models.QuotationCoursePrice", b =>
-                {
-                    b.Property<int>("QuotationCoursePriceId")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("QuotationCoursePriceId"));
 
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime2");
 
                     b.Property<decimal>("FullCoursePrice")
-                        .HasPrecision(18, 2)
                         .HasColumnType("decimal(18,2)");
 
+                    b.Property<int?>("FullCourseStudentCount")
+                        .HasColumnType("int");
+
                     b.Property<decimal>("HalfCoursePrice")
-                        .HasPrecision(18, 2)
                         .HasColumnType("decimal(18,2)");
+
+                    b.Property<int?>("HalfCourseStudentCount")
+                        .HasColumnType("int");
 
                     b.Property<bool>("IsCustomPrice")
                         .HasColumnType("bit");
 
-                    b.Property<int>("QuotationCourseId")
+                    b.Property<int>("QuotationId")
                         .HasColumnType("int");
 
-                    b.HasKey("QuotationCoursePriceId");
+                    b.HasKey("QuotationDetailId");
 
-                    b.HasIndex("QuotationCourseId")
-                        .IsUnique();
+                    b.HasIndex("CourseId");
 
-                    b.ToTable("QuotationCoursePrices");
+                    b.HasIndex("CourseTypeId");
+
+                    b.HasIndex("QuotationId");
+
+                    b.ToTable("QuotationDetails");
+                });
+
+            modelBuilder.Entity("QuotationSystem.Models.QuotationStatus", b =>
+                {
+                    b.Property<int>("QuotationStatusId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("QuotationStatusId"));
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.HasKey("QuotationStatusId");
+
+                    b.ToTable("QuotationStatuses");
+
+                    b.HasData(
+                        new
+                        {
+                            QuotationStatusId = 1,
+                            Name = "Pending"
+                        },
+                        new
+                        {
+                            QuotationStatusId = 2,
+                            Name = "Approved"
+                        },
+                        new
+                        {
+                            QuotationStatusId = 3,
+                            Name = "Declined"
+                        });
                 });
 
             modelBuilder.Entity("QuotationSystem.Models.User", b =>
@@ -323,43 +357,48 @@ namespace QuotationSystem.Migrations
 
             modelBuilder.Entity("QuotationSystem.Models.Quotation", b =>
                 {
+                    b.HasOne("QuotationSystem.Models.QuotationStatus", "Status")
+                        .WithMany("Quotations")
+                        .HasForeignKey("QuotationStatusId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
                     b.HasOne("QuotationSystem.Models.User", "User")
                         .WithMany()
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
+                    b.Navigation("Status");
+
                     b.Navigation("User");
                 });
 
-            modelBuilder.Entity("QuotationSystem.Models.QuotationCourse", b =>
+            modelBuilder.Entity("QuotationSystem.Models.QuotationDetail", b =>
                 {
-                    b.HasOne("QuotationSystem.Models.CourseOption", "CourseOption")
+                    b.HasOne("QuotationSystem.Models.Course", "Course")
                         .WithMany()
-                        .HasForeignKey("CourseOptionId")
-                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasForeignKey("CourseId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("QuotationSystem.Models.CourseType", "CourseType")
+                        .WithMany()
+                        .HasForeignKey("CourseTypeId")
+                        .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
                     b.HasOne("QuotationSystem.Models.Quotation", "Quotation")
-                        .WithMany("QuotationCourses")
+                        .WithMany("QuotationDetails")
                         .HasForeignKey("QuotationId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.Navigation("CourseOption");
+                    b.Navigation("Course");
+
+                    b.Navigation("CourseType");
 
                     b.Navigation("Quotation");
-                });
-
-            modelBuilder.Entity("QuotationSystem.Models.QuotationCoursePrice", b =>
-                {
-                    b.HasOne("QuotationSystem.Models.QuotationCourse", "QuotationCourse")
-                        .WithOne("QuotationCoursePrice")
-                        .HasForeignKey("QuotationSystem.Models.QuotationCoursePrice", "QuotationCourseId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.Navigation("QuotationCourse");
                 });
 
             modelBuilder.Entity("QuotationSystem.Models.Course", b =>
@@ -376,13 +415,12 @@ namespace QuotationSystem.Migrations
                 {
                     b.Navigation("Enquiries");
 
-                    b.Navigation("QuotationCourses");
+                    b.Navigation("QuotationDetails");
                 });
 
-            modelBuilder.Entity("QuotationSystem.Models.QuotationCourse", b =>
+            modelBuilder.Entity("QuotationSystem.Models.QuotationStatus", b =>
                 {
-                    b.Navigation("QuotationCoursePrice")
-                        .IsRequired();
+                    b.Navigation("Quotations");
                 });
 #pragma warning restore 612, 618
         }
