@@ -43,7 +43,7 @@ namespace QuotationSystem.Models
         [Range(1, int.MaxValue, ErrorMessage = "Student count cannot be negative.")]
         public int FullCourseStudentCount { get; set; } = 1;
 
-        [Range(1, int.MaxValue, ErrorMessage = "Student count cannot be negative.")]
+        [Range(0, int.MaxValue, ErrorMessage = "Student count cannot be negative.")]
         public int? HalfCourseStudentCount { get; set; } = 0;
 
         // Original prices for comparison
