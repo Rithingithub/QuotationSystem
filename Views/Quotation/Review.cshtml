@@ -54,7 +54,7 @@
 
         @foreach (var quotation in Model)
         {
-            <div class="card mb-4 shadow-sm pending-quotation-card">
+            <div class="card mb-4 shadow-sm pending-quotation-card" id="quotation-@quotation.QuotationId">
                 <div class="card-header bg-warning bg-opacity-10 border-warning">
                     <div class="row align-items-center">
                         <div class="col-md-8">
@@ -240,55 +240,56 @@
 
                 <!-- Action Section -->
                 <div class="card-footer bg-light">
-                    <form method="post" asp-action="UpdateStatus" asp-controller="Quotation" class="review-form">
-                        <input type="hidden" name="quotationId" value="@quotation.QuotationId" />
+                    <div class="row align-items-end">
+                        <div class="col-md-6">
+                            <label class="form-label small">
+                                <i class="fas fa-comment me-1"></i>Admin Notes (Optional)
+                            </label>
+                            <textarea name="adminNotes" class="form-control form-control-sm admin-notes-@quotation.QuotationId" rows="2"
+                              placeholder="Add notes about your decision..."></textarea>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="d-flex justify-content-end gap-2 align-items-end h-100">
+                                <button type="button" 
+                                        class="btn btn-danger btn-sm action-btn decline-btn" 
+                                        data-quotation-id="@quotation.QuotationId"
+                                        data-action="Decline">
+                                    <i class="fas fa-times me-1"></i>Decline
+                                </button>
+                                <button type="button" 
+                                        class="btn btn-success btn-sm action-btn approve-btn" 
+                                        data-quotation-id="@quotation.QuotationId"
+                                        data-action="Approve">
+                                    <i class="fas fa-check me-1"></i>Approve
+                                </button>
 
-                        <div class="row align-items-end">
-                            <div class="col-md-6">
-                                <label class="form-label small">
-                                    <i class="fas fa-comment me-1"></i>Admin Notes (Optional)
-                                </label>
-                                <textarea name="adminNotes" class="form-control form-control-sm" rows="2"
-                                  placeholder="Add notes about your decision..."></textarea>
-                            </div>
-                            <div class="col-md-6">
-                                <div class="d-flex justify-content-end gap-2 align-items-end h-100">
-                                    <button name="actionType" value="Decline" type="submit"
-                                            class="btn btn-danger btn-sm action-btn"
-                                            onclick="return confirm('Are you sure you want to decline this quotation?')">
-                                        <i class="fas fa-times me-1"></i>Decline
+                                <!-- Download Options with fixed dropdown positioning -->
+                                <div class="btn-group download-dropdown" role="group">
+                                    <button type="button" class="btn btn-primary btn-sm dropdown-toggle"
+                                            data-bs-toggle="dropdown" aria-expanded="false" 
+                                            data-bs-auto-close="true">
+                                        <i class="fas fa-download me-1"></i>PDF
                                     </button>
-                                    <button name="actionType" value="Approve" type="submit"
-                                            class="btn btn-success btn-sm action-btn"
-                                            onclick="return confirm('Are you sure you want to approve this quotation?')">
-                                        <i class="fas fa-check me-1"></i>Approve
-                                    </button>
-
-                                    <!-- Download Options -->
-                                    <div class="btn-group" role="group">
-                                        <button type="button" class="btn btn-primary btn-sm dropdown-toggle"
-                                                data-bs-toggle="dropdown" aria-expanded="false">
-                                            <i class="fas fa-download me-1"></i>PDF
-                                        </button>
-                                        <ul class="dropdown-menu">
-                                            <li>
-                                                <a class="dropdown-item"
-                                                   href="@Url.Action("DownloadQuotationHtmlPdfWithBase64", "Report", new { quotationId = quotation.QuotationId })">
-                                                    <i class="fas fa-file-pdf me-2 text-danger"></i>HTML to PDF
-                                                </a>
-                                            </li>
-                                            <li>
-                                                <a class="dropdown-item"
-                                                   href="@Url.Action("DownloadQuotationPdf", "Report", new { quotationId = quotation.QuotationId })">
-                                                    <i class="fas fa-file-alt me-2 text-primary"></i>Report Builder PDF
-                                                </a>
-                                            </li>
-                                        </ul>
-                                    </div>
+                                    <ul class="dropdown-menu dropdown-menu-end">
+                                        <li>
+                                            <a class="dropdown-item download-link"
+                                               href="@Url.Action("DownloadQuotationHtmlPdfWithBase64", "Report", new { quotationId = quotation.QuotationId })"
+                                               data-quotation-id="@quotation.QuotationId">
+                                                <i class="fas fa-file-pdf me-2 text-danger"></i>HTML to PDF
+                                            </a>
+                                        </li>
+                                        <li>
+                                            <a class="dropdown-item download-link"
+                                               href="@Url.Action("DownloadQuotationPdf", "Report", new { quotationId = quotation.QuotationId })"
+                                               data-quotation-id="@quotation.QuotationId">
+                                                <i class="fas fa-file-alt me-2 text-primary"></i>Report Builder PDF
+                                            </a>
+                                        </li>
+                                    </ul>
                                 </div>
                             </div>
                         </div>
-                    </form>
+                    </div>
                 </div>
             </div>
         }
@@ -303,16 +304,21 @@
     .pending-quotation-card {
         border-left: 4px solid #ffc107;
         transition: all 0.3s ease;
+        position: relative;
+        /* Ensure proper stacking */
+        z-index: 1;
     }
 
         .pending-quotation-card:hover {
             transform: translateY(-2px);
             box-shadow: 0 8px 25px rgba(0,0,0,0.15) !important;
+            /* Slightly increase z-index on hover but keep it reasonable */
+            z-index: 2;
         }
 
     .info-card {
         display: flex;
-        align-items-center;
+        align-items: center;
         background: #f8f9fa;
         padding: 1rem;
         border-radius: 8px;
@@ -345,12 +351,110 @@
     .action-btn {
         min-width: 90px;
         transition: all 0.3s ease;
+        position: relative;
     }
 
         .action-btn:hover {
             transform: translateY(-1px);
             box-shadow: 0 4px 8px rgba(0,0,0,0.2);
         }
+
+        .action-btn:disabled {
+            transform: none;
+            box-shadow: none;
+        }
+
+    /* Fix dropdown positioning issues */
+    .download-dropdown {
+        position: relative;
+    }
+
+    .download-dropdown .dropdown-menu {
+        position: absolute;
+        top: 100%;
+        right: 0;
+        left: auto;
+        z-index: 1050 !important;
+        display: none;
+        min-width: 200px;
+        padding: 0.5rem 0;
+        margin: 0;
+        font-size: 0.875rem;
+        color: #212529;
+        text-align: left;
+        list-style: none;
+        background-color: #fff;
+        background-clip: padding-box;
+        border: 1px solid rgba(0,0,0,.15);
+        border-radius: 0.375rem;
+        box-shadow: 0 0.5rem 1rem rgba(0,0,0,.175);
+        transform: translate3d(0, 0, 0);
+    }
+
+    .download-dropdown .dropdown-menu.show {
+        display: block;
+    }
+
+    /* Ensure dropdown appears above other content */
+    .download-dropdown.show {
+        z-index: 1051;
+    }
+
+    /* Style download links */
+    .download-link {
+        display: block;
+        width: 100%;
+        padding: 0.375rem 1rem;
+        clear: both;
+        font-weight: 400;
+        color: #212529;
+        text-decoration: none;
+        white-space: nowrap;
+        transition: all 0.15s ease-in-out;
+    }
+
+    .download-link:hover {
+        color: #fff;
+        background-color: #007bff;
+        text-decoration: none;
+    }
+
+    .download-link:focus {
+        color: #fff;
+        background-color: #0056b3;
+        text-decoration: none;
+    }
+
+    /* Loading states */
+    .btn-loading {
+        position: relative;
+        pointer-events: none;
+    }
+
+    .btn-loading::after {
+        content: '';
+        position: absolute;
+        width: 16px;
+        height: 16px;
+        margin: auto;
+        border: 2px solid transparent;
+        border-top-color: #ffffff;
+        border-radius: 50%;
+        animation: button-loading-spinner 1s ease infinite;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+    }
+
+    @@keyframes button-loading-spinner {
+        from {
+            transform: rotate(0turn);
+        }
+        to {
+            transform: rotate(1turn);
+        }
+    }
 
     .review-form textarea:focus {
         border-color: #007bff;
@@ -371,42 +475,223 @@
     .table-hover tbody tr:hover {
         background-color: rgba(0, 123, 255, 0.05);
     }
+
+    /* Prevent card overlap issues */
+    .card-footer {
+        position: relative;
+        z-index: 10;
+    }
+
+    /* Success message styling */
+    .alert-success-custom {
+        background-color: #d1e7dd;
+        border-color: #badbcc;
+        color: #0f5132;
+        padding: 1rem;
+        margin: 1rem 0;
+        border-radius: 0.375rem;
+        border: 1px solid transparent;
+    }
 </style>
 
 <script>
     $(document).ready(function() {
-        // Handle form submission with loading state
-        $('.review-form').on('submit', function(e) {
-            var form = $(this);
-            var clickedButton = $(document.activeElement);
-
-            if (clickedButton.hasClass('action-btn')) {
-                // Disable the clicked button and show loading state
-                clickedButton.prop('disabled', true);
-                var originalText = clickedButton.html();
-                clickedButton.html('<i class="fas fa-spinner fa-spin me-1"></i>Processing...');
-
-                // Re-enable after timeout if something goes wrong
-                setTimeout(function() {
-                    clickedButton.prop('disabled', false);
-                    clickedButton.html(originalText);
-                }, 15000);
+        // Handle action buttons (Approve/Decline)
+        $('.action-btn').on('click', function(e) {
+            e.preventDefault();
+            
+            var btn = $(this);
+            var quotationId = btn.data('quotation-id');
+            var action = btn.data('action');
+            var adminNotes = $('.admin-notes-' + quotationId).val();
+            
+            // Confirmation dialog
+            var confirmMessage = action === 'Approve' 
+                ? 'Are you sure you want to approve this quotation?' 
+                : 'Are you sure you want to decline this quotation?';
+                
+            if (!confirm(confirmMessage)) {
+                return;
+            }
+            
+            // Show loading state
+            btn.prop('disabled', true);
+            var originalHtml = btn.html();
+            btn.addClass('btn-loading');
+            btn.html('<i class="fas fa-spinner fa-spin me-1"></i>Processing...');
+            
+            // Disable other buttons for this quotation
+            $('#quotation-' + quotationId + ' .action-btn').not(btn).prop('disabled', true);
+            
+            // Make AJAX request
+            $.ajax({
+                url: '@Url.Action("UpdateStatus", "Quotation")',
+                type: 'POST',
+                data: {
+                    quotationId: quotationId,
+                    actionType: action,
+                    adminNotes: adminNotes,
+                    __RequestVerificationToken: $('input[name="__RequestVerificationToken"]').val()
+                },
+                timeout: 30000, // 30 second timeout
+                success: function(response) {
+                    // Show success message
+                    var successMessage = action === 'Approve' 
+                        ? 'Quotation approved successfully!' 
+                        : 'Quotation declined successfully!';
+                        
+                    // Remove the quotation card with animation
+                    $('#quotation-' + quotationId).fadeOut(500, function() {
+                        $(this).remove();
+                        
+                        // Check if there are no more quotations
+                        if ($('.pending-quotation-card').length === 0) {
+                            location.reload(); // Refresh to show "no quotations" message
+                        } else {
+                            // Show success message
+                            showSuccessMessage(successMessage);
+                        }
+                    });
+                },
+                error: function(xhr, status, error) {
+                    // Reset button state
+                    btn.prop('disabled', false);
+                    btn.removeClass('btn-loading');
+                    btn.html(originalHtml);
+                    $('#quotation-' + quotationId + ' .action-btn').prop('disabled', false);
+                    
+                    // Show error message
+                    var errorMessage = 'An error occurred. Please try again.';
+                    if (xhr.responseText) {
+                        try {
+                            var errorData = JSON.parse(xhr.responseText);
+                            errorMessage = errorData.message || errorMessage;
+                        } catch (e) {
+                            // Use default error message
+                        }
+                    }
+                    showErrorMessage(errorMessage);
+                }
+            });
+        });
+        
+        // Handle download links
+        $('.download-link').on('click', function(e) {
+            var link = $(this);
+            var quotationId = link.data('quotation-id');
+            
+            // Show loading state
+            var originalHtml = link.html();
+            link.html('<i class="fas fa-spinner fa-spin me-2"></i>Generating PDF...');
+            link.addClass('disabled');
+            
+            // Create a hidden iframe for download
+            var iframe = $('<iframe>', {
+                src: link.attr('href'),
+                style: 'display:none'
+            }).appendTo('body');
+            
+            // Reset link after a delay
+            setTimeout(function() {
+                link.html(originalHtml);
+                link.removeClass('disabled');
+                iframe.remove();
+            }, 3000);
+            
+            // Close dropdown
+            $('.download-dropdown .dropdown-toggle').dropdown('hide');
+        });
+        
+        // Fix dropdown positioning on scroll
+        $(window).on('scroll', function() {
+            $('.dropdown-menu.show').each(function() {
+                var dropdown = $(this);
+                var toggle = dropdown.prev('.dropdown-toggle');
+                var rect = toggle[0].getBoundingClientRect();
+                
+                // Close dropdown if it's too close to viewport edges
+                if (rect.bottom > window.innerHeight - 100) {
+                    toggle.dropdown('hide');
+                }
+            });
+        });
+        
+        // Auto-close dropdowns when clicking outside
+        $(document).on('click', function(e) {
+            if (!$(e.target).closest('.download-dropdown').length) {
+                $('.dropdown-menu.show').removeClass('show');
             }
         });
-
-        // Auto-refresh page every 10 minutes to show new quotations
-        setTimeout(function() {
-            location.reload();
-        }, 600000);
-
-        // Add tooltips
+        
+        // Helper functions
+        function showSuccessMessage(message) {
+            var alertHtml = '<div class="alert alert-success alert-dismissible fade show" role="alert">' +
+                           '<i class="fas fa-check-circle me-2"></i>' + message +
+                           '<button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>' +
+                           '</div>';
+            
+            $('.container-fluid').prepend(alertHtml);
+            
+            // Auto-dismiss after 5 seconds
+            setTimeout(function() {
+                $('.alert-success').fadeOut();
+            }, 5000);
+        }
+        
+        function showErrorMessage(message) {
+            var alertHtml = '<div class="alert alert-danger alert-dismissible fade show" role="alert">' +
+                           '<i class="fas fa-exclamation-circle me-2"></i>' + message +
+                           '<button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>' +
+                           '</div>';
+            
+            $('.container-fluid').prepend(alertHtml);
+            
+            // Auto-dismiss after 10 seconds
+            setTimeout(function() {
+                $('.alert-danger').fadeOut();
+            }, 10000);
+        }
+        
+        // Add CSRF token to all forms if not present
+        if (!$('input[name="__RequestVerificationToken"]').length) {
+            $('body').append('@Html.AntiForgeryToken()');
+        }
+        
+        // Initialize tooltips
         $('[data-bs-toggle="tooltip"]').tooltip();
-
+        
         // Smooth scrolling for large lists
         if ($('.pending-quotation-card').length > 3) {
             $('html, body').animate({
                 scrollTop: $('.pending-quotation-card:first').offset().top - 100
             }, 1000);
         }
+        
+        // Handle dropdown menu positioning
+        $('.dropdown-toggle').on('shown.bs.dropdown', function() {
+            var dropdown = $(this).next('.dropdown-menu');
+            var card = $(this).closest('.pending-quotation-card');
+            var cardRect = card[0].getBoundingClientRect();
+            var dropdownHeight = dropdown.outerHeight();
+            var viewportHeight = $(window).height();
+            
+            // Check if dropdown would go off-screen
+            if (cardRect.bottom + dropdownHeight > viewportHeight) {
+                dropdown.addClass('dropup');
+                dropdown.css({
+                    'top': 'auto',
+                    'bottom': '100%'
+                });
+            }
+        });
+        
+        $('.dropdown-toggle').on('hidden.bs.dropdown', function() {
+            var dropdown = $(this).next('.dropdown-menu');
+            dropdown.removeClass('dropup');
+            dropdown.css({
+                'top': '',
+                'bottom': ''
+            });
+        });
     });
 </script>
