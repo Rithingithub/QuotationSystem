@@ -13,9 +13,34 @@ namespace QuotationSystem.Controllers
 
         public IActionResult Index()
         {
+            var currentUser = GetCurrentUser();
+            var userRole = GetCurrentUserRole();
+
             ViewBag.UserId = GetCurrentUserId();
             ViewBag.UserName = GetCurrentUserName();
-            ViewBag.UserRole = GetCurrentUserRole();
+            ViewBag.UserRole = userRole;
+
+            // Add quotation statistics for the widget
+            if (currentUser != null)
+            {
+                if (userRole == "Sales")
+                {
+                    // Sales user - only their quotations
+                    ViewBag.TotalQuotations = _context.Quotations.Count(q => q.UserId == currentUser.UserId);
+                    ViewBag.PendingCount = _context.Quotations.Count(q => q.QuotationStatusId == 1 && q.UserId == currentUser.UserId);
+                    ViewBag.ApprovedCount = _context.Quotations.Count(q => q.QuotationStatusId == 2 && q.UserId == currentUser.UserId);
+                    ViewBag.DeclinedCount = _context.Quotations.Count(q => q.QuotationStatusId == 3 && q.UserId == currentUser.UserId);
+                }
+                else if (userRole == "Admin")
+                {
+                    // Admin - all quotations
+                    ViewBag.TotalQuotations = _context.Quotations.Count();
+                    ViewBag.PendingCount = _context.Quotations.Count(q => q.QuotationStatusId == 1);
+                    ViewBag.ApprovedCount = _context.Quotations.Count(q => q.QuotationStatusId == 2);
+                    ViewBag.DeclinedCount = _context.Quotations.Count(q => q.QuotationStatusId == 3);
+                }
+            }
+
             return View();
         }
 

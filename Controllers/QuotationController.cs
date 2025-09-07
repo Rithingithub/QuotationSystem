@@ -342,7 +342,7 @@ namespace QuotationSystem.Controllers
             return View(quotations);
         }
 
-        public IActionResult Review()
+        public IActionResult Reviews()
         {
             var userRole = GetCurrentUserRole();
             if (userRole != "Admin") return RedirectToAction("Login", "Account");
@@ -363,6 +363,44 @@ namespace QuotationSystem.Controllers
             ViewBag.DeclinedCount = _context.Quotations.Count(q => q.QuotationStatusId == 3);
 
             return View(pendingQuotations);
+        }
+
+        // Add this method to your existing QuotationController class
+
+        [HttpGet]
+        public IActionResult Review(int id)
+        {
+            var userRole = GetCurrentUserRole();
+            if (userRole != "Admin")
+            {
+                TempData["ErrorMessage"] = "Access denied. Admin privileges required.";
+                return RedirectToAction("Login", "Account");
+            }
+
+            var quotation = _context.Quotations
+                .Where(q => q.QuotationId == id && q.QuotationStatusId == 1) // Only pending quotations
+                .Include(q => q.User)
+                .Include(q => q.QuotationDetails)
+                    .ThenInclude(qd => qd.Course)
+                .Include(q => q.QuotationDetails)
+                    .ThenInclude(qd => qd.CourseType)
+                .FirstOrDefault();
+
+            if (quotation == null)
+            {
+                TempData["ErrorMessage"] = "Quotation not found or not pending for review.";
+                return RedirectToAction("Reviews");
+            }
+
+            // Set ViewBag data for the widget
+            ViewBag.UserRole = userRole;
+            ViewBag.TotalQuotations = _context.Quotations.Count();
+            ViewBag.PendingCount = _context.Quotations.Count(q => q.QuotationStatusId == 1);
+            ViewBag.ApprovedCount = _context.Quotations.Count(q => q.QuotationStatusId == 2);
+            ViewBag.DeclinedCount = _context.Quotations.Count(q => q.QuotationStatusId == 3);
+
+            // Pass single quotation as a list to maintain compatibility with the existing view structure
+            return View("ReviewSingle", new List<Quotation> { quotation });
         }
 
         public IActionResult Approved()
@@ -475,7 +513,7 @@ namespace QuotationSystem.Controllers
 
             if (userRole == "Admin")
             {
-                return RedirectToAction("Review");
+                return RedirectToAction("Reviews");
             }
 
             return View(pendingQuotations);
@@ -520,7 +558,7 @@ namespace QuotationSystem.Controllers
 
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> UpdateStatus(int quotationId, string actionType, string adminNotes)
+        public async Task<IActionResult> UpdateStatus(int quotationId, string actionType, string adminNotes, string returnUrl = null)
         {
             var userRole = GetCurrentUserRole();
             if (userRole != "Admin")
@@ -536,13 +574,13 @@ namespace QuotationSystem.Controllers
                 if (quotation == null)
                 {
                     TempData["ErrorMessage"] = "Quotation not found.";
-                    return RedirectToAction("Review");
+                    return RedirectToAction("Reviews");
                 }
 
                 if (quotation.QuotationStatusId != 1)
                 {
                     TempData["ErrorMessage"] = "This quotation has already been processed.";
-                    return RedirectToAction("Review");
+                    return RedirectToAction("Reviews");
                 }
 
                 quotation.QuotationStatusId = actionType == "Approve" ? 2 : 3;
@@ -553,13 +591,20 @@ namespace QuotationSystem.Controllers
 
                 string statusText = quotation.QuotationStatusId == 2 ? "approved" : "declined";
                 TempData["SuccessMessage"] = $"Quotation has been {statusText} successfully.";
+
+                // Check if this was called from ReviewSingle page
+                if (!string.IsNullOrEmpty(returnUrl) && returnUrl.Contains("Review"))
+                {
+                    // Redirect back to the general Review page after processing single quotation
+                    return RedirectToAction("Reviews");
+                }
             }
             catch (Exception ex)
             {
                 TempData["ErrorMessage"] = "An error occurred while updating the quotation status.";
             }
 
-            return RedirectToAction("Review");
+            return RedirectToAction("Reviews");
         }
     }
 }
