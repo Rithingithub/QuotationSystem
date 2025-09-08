@@ -22,6 +22,7 @@
         public int? HalfCourseStudentCount { get; set; }
 
         public DateTime CreatedAt { get; set; } = DateTime.Now;
+        public DateTime? UpdatedAt { get; set; }
 
         // Calculated properties
         public decimal FullCourseTotal => FullCoursePrice * (FullCourseStudentCount ?? 0);
