@@ -3,6 +3,10 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using QuotationSystem;
 using QuotationSystem.Models;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
 
 namespace QuotationSystem.Controllers
 {
@@ -112,7 +116,8 @@ namespace QuotationSystem.Controllers
                 Email = model.Email,
                 Notes = model.Notes,
                 QuotationStatusId = 1,
-                CreatedAt = DateTime.Now
+                CreatedAt = DateTime.Now,
+                TotalAmount = 0m 
             };
 
             _context.Quotations.Add(quotation);
@@ -137,6 +142,8 @@ namespace QuotationSystem.Controllers
                     };
 
                     _context.QuotationDetails.Add(quotationDetail);
+                    quotation.TotalAmount += (quotationDetail.FullCoursePrice * (quotationDetail.FullCourseStudentCount ?? 0)) +
+                                   (quotationDetail.HalfCoursePrice * (quotationDetail.HalfCourseStudentCount ?? 0));
                 }
             }
 
@@ -352,6 +359,7 @@ namespace QuotationSystem.Controllers
                 .Include(q => q.User)
                 .Include(q => q.QuotationDetails)
                     .ThenInclude(qd => qd.Course)
+                        .ThenInclude(c => c.CourseOptions)
                 .Include(q => q.QuotationDetails)
                     .ThenInclude(qd => qd.CourseType)
                 .OrderByDescending(q => q.CreatedAt)
@@ -365,8 +373,6 @@ namespace QuotationSystem.Controllers
             return View(pendingQuotations);
         }
 
-        // Add this method to your existing QuotationController class
-
         [HttpGet]
         public IActionResult Review(int id)
         {
@@ -378,7 +384,7 @@ namespace QuotationSystem.Controllers
             }
 
             var quotation = _context.Quotations
-                .Where(q => q.QuotationId == id && q.QuotationStatusId == 1) // Only pending quotations
+                .Where(q => q.QuotationId == id && q.QuotationStatusId == 1)
                 .Include(q => q.User)
                 .Include(q => q.QuotationDetails)
                     .ThenInclude(qd => qd.Course)
@@ -392,14 +398,12 @@ namespace QuotationSystem.Controllers
                 return RedirectToAction("Reviews");
             }
 
-            // Set ViewBag data for the widget
             ViewBag.UserRole = userRole;
             ViewBag.TotalQuotations = _context.Quotations.Count();
             ViewBag.PendingCount = _context.Quotations.Count(q => q.QuotationStatusId == 1);
             ViewBag.ApprovedCount = _context.Quotations.Count(q => q.QuotationStatusId == 2);
             ViewBag.DeclinedCount = _context.Quotations.Count(q => q.QuotationStatusId == 3);
 
-            // Pass single quotation as a list to maintain compatibility with the existing view structure
             return View("ReviewSingle", new List<Quotation> { quotation });
         }
 
@@ -569,7 +573,9 @@ namespace QuotationSystem.Controllers
 
             try
             {
-                var quotation = await _context.Quotations.FindAsync(quotationId);
+                var quotation = await _context.Quotations
+                    .Include(q => q.QuotationDetails)
+                    .FirstOrDefaultAsync(q => q.QuotationId == quotationId);
 
                 if (quotation == null)
                 {
@@ -584,18 +590,27 @@ namespace QuotationSystem.Controllers
                 }
 
                 quotation.QuotationStatusId = actionType == "Approve" ? 2 : 3;
-                quotation.AdminNotes = adminNotes;
+                var combinedNotes = string.IsNullOrEmpty(quotation.AdminNotes) ?
+                    adminNotes :
+                    $"{quotation.AdminNotes}\n\n{adminNotes}";
+                quotation.AdminNotes = combinedNotes;
                 quotation.ReviewedAt = DateTime.Now;
+
+                // Recalculate total amount when approving
+                if (actionType == "Approve")
+                {
+                    quotation.TotalAmount = quotation.QuotationDetails.Sum(qd =>
+                        (qd.FullCoursePrice * (qd.FullCourseStudentCount ?? 0)) +
+                        (qd.HalfCoursePrice * (qd.HalfCourseStudentCount ?? 0)));
+                }
 
                 await _context.SaveChangesAsync();
 
                 string statusText = quotation.QuotationStatusId == 2 ? "approved" : "declined";
                 TempData["SuccessMessage"] = $"Quotation has been {statusText} successfully.";
 
-                // Check if this was called from ReviewSingle page
                 if (!string.IsNullOrEmpty(returnUrl) && returnUrl.Contains("Review"))
                 {
-                    // Redirect back to the general Review page after processing single quotation
                     return RedirectToAction("Reviews");
                 }
             }
@@ -605,6 +620,129 @@ namespace QuotationSystem.Controllers
             }
 
             return RedirectToAction("Reviews");
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> UpdateQuotationPricing([FromBody] UpdateQuotationPricingRequest request)
+        {
+            var userRole = GetCurrentUserRole();
+            if (userRole != "Admin")
+            {
+                return Json(new { success = false, message = "Unauthorized access." });
+            }
+
+            if (request == null)
+            {
+                return Json(new { success = false, message = "Invalid request data." });
+            }   
+
+            // Fetch quotation and its details
+            var quotation = await _context.Quotations
+                .Include(q => q.QuotationDetails)
+                .FirstOrDefaultAsync(q => q.QuotationId == request.QuotationId && q.QuotationStatusId == 1);
+
+            if (quotation == null)
+            {
+                return Json(new { success = false, message = "Quotation not found or not pending." });
+            }
+
+            // Check if changes data is received
+            if (request.Changes == null || !request.Changes.Any())
+            {
+                return Json(new { success = false, message = "No changes data received." });
+            }
+
+            // Load details into memory to avoid LINQ translation issues
+            var details = quotation.QuotationDetails.ToList();
+
+            foreach (var change in request.Changes)
+            {
+                if (change?.Changes == null) continue; // Skip if Changes is null
+
+                var detail = details.FirstOrDefault(d => d.QuotationDetailId == change.DetailId);
+                if (detail != null)
+                {
+                    var changesData = change.Changes;
+                    if (decimal.TryParse(changesData.GetValueOrDefault("price_full", "0"), out decimal newFullPrice) && newFullPrice >= 0)
+                        detail.FullCoursePrice = newFullPrice;
+                    if (decimal.TryParse(changesData.GetValueOrDefault("price_half", "0"), out decimal newHalfPrice) && newHalfPrice >= 0)
+                        detail.HalfCoursePrice = newHalfPrice;
+                    if (int.TryParse(changesData.GetValueOrDefault("students_full", "0"), out int newFullStudents) && newFullStudents >= 0)
+                        detail.FullCourseStudentCount = newFullStudents;
+                    if (int.TryParse(changesData.GetValueOrDefault("students_half", "0"), out int newHalfStudents) && newHalfStudents >= 0)
+                        detail.HalfCourseStudentCount = newHalfStudents;
+
+                    detail.IsCustomPrice = true;
+                }
+            }
+
+            // Update grand total in memory
+            quotation.TotalAmount = quotation.QuotationDetails.Sum(qd =>
+                (qd.FullCoursePrice * (qd.FullCourseStudentCount ?? 0)) +
+                (qd.HalfCoursePrice * (qd.HalfCourseStudentCount ?? 0)));
+
+            quotation.AdminNotes += $"\nPricing updated by admin on {DateTime.Now}.";
+            await _context.SaveChangesAsync();
+
+            return Json(new { success = true, message = "Quotation pricing updated successfully." });
+        }
+
+
+        [HttpGet]
+        public async Task<IActionResult> GetOriginalPrices(int quotationId)
+        {
+            var userRole = GetCurrentUserRole();
+            if (userRole != "Admin")
+            {
+                return Json(new { success = false, message = "Access denied." });
+            }
+
+            try
+            {
+                var quotation = await _context.Quotations
+                    .Include(q => q.QuotationDetails)
+                        .ThenInclude(qd => qd.Course)
+                            .ThenInclude(c => c.CourseOptions)
+                                .ThenInclude(co => co.CourseType)
+                    .FirstOrDefaultAsync(q => q.QuotationId == quotationId);
+
+                if (quotation == null)
+                {
+                    return Json(new { success = false, message = "Quotation not found." });
+                }
+
+                var originalPrices = quotation.QuotationDetails.Select(qd => new
+                {
+                    detailId = qd.QuotationDetailId,
+                    courseId = qd.CourseId,
+                    courseTypeId = qd.CourseTypeId,
+                    courseName = qd.Course.CourseName,
+                    courseTypeName = qd.CourseType.TypeName,
+                    originalFullPrice = qd.Course.CourseOptions
+                        .FirstOrDefault(co => co.CourseTypeId == qd.CourseTypeId)?.FullCoursePrice ?? qd.FullCoursePrice,
+                    originalHalfPrice = qd.Course.CourseOptions
+                        .FirstOrDefault(co => co.CourseTypeId == qd.CourseTypeId)?.HalfCoursePrice ?? qd.HalfCoursePrice,
+                    currentFullPrice = qd.FullCoursePrice,
+                    currentHalfPrice = qd.HalfCoursePrice,
+                    fullStudentCount = qd.FullCourseStudentCount ?? 0,
+                    halfStudentCount = qd.HalfCourseStudentCount ?? 0,
+                    isCustomPrice = qd.IsCustomPrice
+                }).ToList();
+
+                return Json(new { success = true, data = originalPrices });
+            }
+            catch (Exception ex)
+            {
+                return Json(new { success = false, message = "An error occurred while fetching original prices." });
+            }
+        }
+
+        
+        public class QuotationDetailChange
+        {
+            public int DetailId { get; set; }
+            public Dictionary<string, string> Changes { get; set; } = new Dictionary<string, string>();
         }
     }
 }
