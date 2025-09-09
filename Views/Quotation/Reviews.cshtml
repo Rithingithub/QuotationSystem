@@ -233,10 +233,10 @@
                                                         <td>
                                                             <div class="pricing-info">
                                                                 <div class="small">
-                                                                    <strong>Full:</strong> QAR <span class="original-price">@originalFullPrice.ToString("N2")</span>
+                                                                    <strong>Full:</strong> QAR <span class="original-price">@((originalFullPrice?.ToString("N2") ?? "0.00"))</span>
                                                                 </div>
                                                                 <div class="small">
-                                                                    <strong>Half:</strong> QAR <span class="original-price">@originalHalfPrice.ToString("N2")</span>
+                                                                    <strong>Half:</strong> QAR <span class="original-price">@((originalHalfPrice?.ToString("N2") ?? "0.00"))</span>
                                                                 </div>
                                                             </div>
                                                         </td>
@@ -244,7 +244,7 @@
                                                             <div class="pricing-info">
                                                                 <div class="small">
                                                                     <strong>Full:</strong> QAR
-                                                                    <span class="discount-price-display">@detail.FullCoursePrice.ToString("N2")</span>
+                                                                    <span class="discount-price-display">@((detail.FullCoursePrice ?? 0).ToString("N2"))</span>
                                                                     <input type="number" class="form-control form-control-sm discount-price-edit d-none"
                                                                            value="@detail.FullCoursePrice" min="0" step="0.01" data-type="full"
                                                                            data-original="@originalFullPrice" style="width: 80px; display: inline-block;"
@@ -253,7 +253,7 @@
                                                                 </div>
                                                                 <div class="small">
                                                                     <strong>Half:</strong> QAR
-                                                                    <span class="discount-price-display">@detail.HalfCoursePrice.ToString("N2")</span>
+                                                                    <span class="discount-price-display">@((detail.HalfCoursePrice ?? 0).ToString("N2"))</span>
                                                                     <input type="number" class="form-control form-control-sm discount-price-edit d-none"
                                                                            value="@detail.HalfCoursePrice" min="0" step="0.01" data-type="half"
                                                                            data-original="@originalHalfPrice" style="width: 80px; display: inline-block;"
@@ -267,13 +267,13 @@
                                                                 <div class="small">
                                                                     <strong>Full:</strong>
                                                                     <span class="discount-percentage full-discount @(fullDiscount > 0 ? "text-success" : "text-muted")">
-                                                                        @fullDiscount.ToString("N1")%
+                                                                        @((fullDiscount ?? 0).ToString("N1"))%
                                                                     </span>
                                                                 </div>
                                                                 <div class="small">
                                                                     <strong>Half:</strong>
                                                                     <span class="discount-percentage half-discount @(halfDiscount > 0 ? "text-success" : "text-muted")">
-                                                                        @halfDiscount.ToString("N1")%
+                                                                        @((halfDiscount ?? 0).ToString("N1"))%
                                                                     </span>
                                                                 </div>
                                                             </div>

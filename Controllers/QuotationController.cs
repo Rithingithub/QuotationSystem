@@ -142,8 +142,8 @@ namespace QuotationSystem.Controllers
                     };
 
                     _context.QuotationDetails.Add(quotationDetail);
-                    quotation.TotalAmount += (quotationDetail.FullCoursePrice * (quotationDetail.FullCourseStudentCount ?? 0)) +
-                                   (quotationDetail.HalfCoursePrice * (quotationDetail.HalfCourseStudentCount ?? 0));
+                    quotation.TotalAmount += ((quotationDetail.FullCoursePrice ?? 0) * (quotationDetail.FullCourseStudentCount ?? 0)) +
+                                   ((quotationDetail.HalfCoursePrice ?? 0) * (quotationDetail.HalfCourseStudentCount ?? 0));
                 }
             }
 
@@ -359,7 +359,7 @@ namespace QuotationSystem.Controllers
                 .Include(q => q.User)
                 .Include(q => q.QuotationDetails)
                     .ThenInclude(qd => qd.Course)
-                        .ThenInclude(c => c.CourseOptions)
+                        //.ThenInclude(c => c.CourseOptions)
                 .Include(q => q.QuotationDetails)
                     .ThenInclude(qd => qd.CourseType)
                 .OrderByDescending(q => q.CreatedAt)
@@ -600,8 +600,8 @@ namespace QuotationSystem.Controllers
                 if (actionType == "Approve")
                 {
                     quotation.TotalAmount = quotation.QuotationDetails.Sum(qd =>
-                        (qd.FullCoursePrice * (qd.FullCourseStudentCount ?? 0)) +
-                        (qd.HalfCoursePrice * (qd.HalfCourseStudentCount ?? 0)));
+                        ((qd.FullCoursePrice ?? 0) * (qd.FullCourseStudentCount ?? 0)) +
+                        ((qd.HalfCoursePrice ?? 0) * (qd.HalfCourseStudentCount ?? 0)));
                 }
 
                 await _context.SaveChangesAsync();
@@ -679,8 +679,8 @@ namespace QuotationSystem.Controllers
 
             // Update grand total in memory
             quotation.TotalAmount = quotation.QuotationDetails.Sum(qd =>
-                (qd.FullCoursePrice * (qd.FullCourseStudentCount ?? 0)) +
-                (qd.HalfCoursePrice * (qd.HalfCourseStudentCount ?? 0)));
+                ((qd.FullCoursePrice ?? 0) * (qd.FullCourseStudentCount ?? 0)) +
+                ((qd.HalfCoursePrice ?? 0) * (qd.HalfCourseStudentCount ?? 0)));
 
             quotation.AdminNotes += $"\nPricing updated by admin on {DateTime.Now}.";
             await _context.SaveChangesAsync();
