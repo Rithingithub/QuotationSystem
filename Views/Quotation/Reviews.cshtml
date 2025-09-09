@@ -149,14 +149,13 @@
                                             <input class="form-check-input edit-mode-toggle" type="checkbox" role="switch"
                                                    id="editMode@(quotation.QuotationId)" data-quotation="@quotation.QuotationId">
                                             <label class="form-check-label" for="editMode@(quotation.QuotationId)">
-                                                <i class="fas fa-edit me-1"></i>Enable Editing Mode
+                                                <i class="fas fa-edit me-1"></i>Enable Price Editing
                                             </label>
                                             <input type="hidden" class="quotation-status" value="@quotation.QuotationStatusId" data-quotation="@quotation.QuotationId" />
-
                                         </div>
                                         <button class="btn btn-sm btn-outline-primary save-changes-btn d-none"
                                                 data-quotation="@quotation.QuotationId">
-                                            <i class="fas fa-save me-1"></i>Save Changes
+                                            <i class="fas fa-save me-1"></i>Save Price Changes
                                         </button>
                                     </div>
 
@@ -169,7 +168,7 @@
                                                     <th><i class="fas fa-star me-1"></i>Type</th>
                                                     <th><i class="fas fa-users me-1"></i>Students</th>
                                                     <th><i class="fas fa-money-bill-wave me-1"></i>Original Price</th>
-                                                    <th><i class="fas fa-tags me-1"></i>Discount Price</th>
+                                                    <th><i class="fas fa-tags me-1"></i>Current Price</th>
                                                     <th><i class="fas fa-percentage me-1"></i>Discount %</th>
                                                     <th><i class="fas fa-calculator me-1"></i>Total</th>
                                                 </tr>
@@ -203,24 +202,14 @@
                                                                     {
                                                                         <div class="small">
                                                                             <i class="fas fa-certificate text-primary me-1"></i>
-                                                                            Full:
-                                                                            <span class="student-count-display">@detail.FullCourseStudentCount</span>
-                                                                            <input type="number" class="form-control form-control-sm student-count-edit d-none"
-                                                                                   value="@detail.FullCourseStudentCount" min="0" data-type="full" style="width: 60px; display: inline-block;"
-                                                                                   required oninvalid="this.setCustomValidity('Please enter a valid number of students')"
-                                                                                   oninput="this.setCustomValidity('')">
+                                                                            Full: <strong>@detail.FullCourseStudentCount</strong>
                                                                         </div>
                                                                     }
                                                                     @if ((detail.HalfCourseStudentCount ?? 0) > 0)
                                                                     {
                                                                         <div class="small">
                                                                             <i class="fas fa-certificate text-info me-1"></i>
-                                                                            Half:
-                                                                            <span class="student-count-display">@detail.HalfCourseStudentCount</span>
-                                                                            <input type="number" class="form-control form-control-sm student-count-edit d-none"
-                                                                                   value="@detail.HalfCourseStudentCount" min="0" data-type="half" style="width: 60px; display: inline-block;"
-                                                                                   required oninvalid="this.setCustomValidity('Please enter a valid number of students')"
-                                                                                   oninput="this.setCustomValidity('')">
+                                                                            Half: <strong>@detail.HalfCourseStudentCount</strong>
                                                                         </div>
                                                                     }
                                                                 </div>
@@ -439,16 +428,14 @@
         border: 1px solid #ffeaa7 !important;
     }
 
-    .form-control-sm.discount-price-edit,
-    .form-control-sm.student-count-edit {
+    .form-control-sm.discount-price-edit {
         font-size: 0.75rem;
         padding: 0.25rem 0.5rem;
         height: auto;
         min-height: 24px;
     }
 
-        .form-control-sm.discount-price-edit:invalid,
-        .form-control-sm.student-count-edit:invalid {
+        .form-control-sm.discount-price-edit:invalid {
             border-color: #dc3545;
             box-shadow: 0 0 0 0.2rem rgba(220, 53, 69, 0.25);
         }
@@ -657,54 +644,43 @@
 
             $('.edit-mode-toggle').on('change', function() {
                 var quotationId = $(this).data('quotation');
-                console.log("QuotationID ", quotationId);
                 var quotationStatus = $('.quotation-status[data-quotation="' + quotationId + '"]').val();
-                console.log("quotationStatus ", quotationStatus);
 
                 if (quotationStatus != 1) {
-                    alert('This quotation is not in an editable state. Only pending or declined quotations can be modified.');
+                    alert('This quotation is not in an editable state. Only pending quotations can be modified.');
                     $(this).prop('checked', false);
                     return;
                 }
 
                 var table = $('#quotationTable' + quotationId);
                 var saveBtn = $('[data-quotation="' + quotationId + '"].save-changes-btn');
-                console.log('Toggling edit mode for quotationId:', quotationId);
 
                 if (this.checked) {
                     table.addClass('edit-mode');
-                    table.find('.discount-price-display, .student-count-display').addClass('d-none');
-                    var editInputs = table.find('.discount-price-edit, .student-count-edit');
-                    editInputs.removeClass('d-none').css('display', 'inline-block');
-                    console.log('Edit inputs found:', editInputs.length);
+                    table.find('.discount-price-display').addClass('d-none');
+                    table.find('.discount-price-edit').removeClass('d-none').css('display', 'inline-block');
                     saveBtn.removeClass('d-none');
                     if (!quotationChanges[quotationId]) {
                         quotationChanges[quotationId] = {};
                     }
                 } else {
                     table.removeClass('edit-mode');
-                    table.find('.discount-price-display, .student-count-display').removeClass('d-none');
-                    table.find('.discount-price-edit, .student-count-edit').addClass('d-none');
+                    table.find('.discount-price-display').removeClass('d-none');
+                    table.find('.discount-price-edit').addClass('d-none');
                     saveBtn.addClass('d-none');
                     resetUnsavedChanges(quotationId);
                 }
             });
 
-            $(document).on('input', '.discount-price-edit, .student-count-edit', function() {
-                console.log('Input changed:', $(this).attr('class'), $(this).val());
+            $(document).on('input', '.discount-price-edit', function() {
                 var $input = $(this);
                 var row = $input.closest('tr');
                 var quotationId = $input.closest('.card').find('.edit-mode-toggle').data('quotation');
                 var detailId = row.data('detail-id');
 
-                var value = $input.hasClass('discount-price-edit')
-                    ? parseFloat($input.val().replace(/[^0-9.]/g, '')) || 0
-                    : parseInt($input.val()) || 0;
+                var value = parseFloat($input.val().replace(/[^0-9.]/g, '')) || 0;
 
-                if ($input.hasClass('discount-price-edit') && (isNaN(value) || value < 0)) {
-                    $input.addClass('is-invalid');
-                    return;
-                } else if ($input.hasClass('student-count-edit') && (isNaN(value) || value < 0)) {
+                if (isNaN(value) || value < 0) {
                     $input.addClass('is-invalid');
                     return;
                 }
@@ -716,7 +692,7 @@
                 if (!quotationChanges[quotationId]) quotationChanges[quotationId] = {};
                 if (!quotationChanges[quotationId][detailId]) quotationChanges[quotationId][detailId] = {};
                 var fieldType = $input.data('type');
-                var fieldName = $input.hasClass('discount-price-edit') ? 'price' : 'students';
+                var fieldName = 'price';
                 quotationChanges[quotationId][detailId][fieldName + '_' + fieldType] = value;
 
                 updateRowCalculations(row);
@@ -759,7 +735,6 @@
                         'RequestVerificationToken': getCSRFToken()
                     },
                     success: function(response) {
-                        console.log('Save response:', response);
                         if (response.success) {
                             showSuccessMessage('Pricing changes saved successfully!');
                             quotationChanges[quotationId] = {};
@@ -773,7 +748,6 @@
                         btn.html(originalHtml);
                     },
                     error: function(xhr, status, error) {
-                        console.log('Save error:', error, xhr.responseText);
                         showErrorMessage('An error occurred while saving changes. Please try again.');
                         btn.prop('disabled', false);
                         btn.html(originalHtml);
@@ -784,16 +758,18 @@
             function updateRowCalculations(row) {
                 var fullPriceInput = row.find('.discount-price-edit[data-type="full"]');
                 var halfPriceInput = row.find('.discount-price-edit[data-type="half"]');
-                var fullStudentsInput = row.find('.student-count-edit[data-type="full"]');
-                var halfStudentsInput = row.find('.student-count-edit[data-type="half"]');
 
                 var fullPrice = parseFloat(fullPriceInput.val().replace(/[^0-9.]/g, '')) || 0;
                 var halfPrice = parseFloat(halfPriceInput.val().replace(/[^0-9.]/g, '')) || 0;
-                var fullStudents = parseInt(fullStudentsInput.val()) || 0;
-                var halfStudents = parseInt(halfStudentsInput.val()) || 0;
 
-                if (fullPriceInput.hasClass('is-invalid') || halfPriceInput.hasClass('is-invalid') ||
-                    fullStudentsInput.hasClass('is-invalid') || halfStudentsInput.hasClass('is-invalid')) {
+                // Get student counts from the static display (not editable)
+                var fullStudentsText = row.find('.small:contains("Full:")').find('strong').text();
+                var halfStudentsText = row.find('.small:contains("Half:")').find('strong').text();
+
+                var fullStudents = parseInt(fullStudentsText) || 0;
+                var halfStudents = parseInt(halfStudentsText) || 0;
+
+                if (fullPriceInput.hasClass('is-invalid') || halfPriceInput.hasClass('is-invalid')) {
                     return;
                 }
 
@@ -835,10 +811,6 @@
                     var originalValue = $(this).closest('td').find('.discount-price-display').text().replace('QAR ', '').replace(',', '');
                     $(this).val(originalValue).removeClass('is-invalid price-changed');
                 });
-                table.find('.student-count-edit').each(function() {
-                    var originalValue = $(this).closest('div').find('.student-count-display').text();
-                    $(this).val(originalValue).removeClass('is-invalid price-changed');
-                });
                 table.find('.has-changes').removeClass('has-changes');
                 quotationChanges[quotationId] = {};
                 table.find('tbody tr').each(function() {
@@ -847,71 +819,44 @@
                 updateGrandTotal(quotationId);
             }
 
-            // Fixed form submission handling
             $('.review-form').on('submit', function(e) {
-                e.preventDefault(); // Prevent default form submission
-
+                e.preventDefault();
                 var form = $(this);
                 var quotationId = form.find('input[name="quotationId"]').val();
-                var actionBtn = $(document.activeElement); // Get the clicked button
+                var actionBtn = $(document.activeElement);
                 var action = actionBtn.val();
 
-                // Check for unsaved changes on approval
                 if (action === 'Approve' && quotationChanges[quotationId] && Object.keys(quotationChanges[quotationId]).length > 0) {
                     if (!confirm('You have unsaved pricing changes. The quotation will be approved with the original prices. Do you want to continue?')) {
                         return false;
                     }
                 }
 
-                // Confirm action
-                var confirmMessage = action === 'Approve' ?
-                    'Are you sure you want to approve this quotation?' :
-                    'Are you sure you want to decline this quotation?';
-
-                if (!confirm(confirmMessage)) {
-                    return false;
-                }
-
-                // Disable all action buttons and show loading state
                 var allActionBtns = $('#quotation-' + quotationId + ' .action-btn');
                 allActionBtns.prop('disabled', true);
-
                 var originalHtml = actionBtn.html();
                 actionBtn.addClass('btn-loading');
                 actionBtn.html('<i class="fas fa-spinner fa-spin me-1"></i>Processing...');
 
-                // Submit via AJAX with proper error handling
                 $.ajax({
                     url: form.attr('action'),
                     type: 'POST',
                     data: form.serialize() + '&actionType=' + action,
-                    dataType: 'json', // Expect JSON response
+                    dataType: 'json',
                     success: function(response) {
-                        console.log('Action response:', response);
-                        // Handle both JSON and non-JSON responses
                         if (typeof response === 'object' && response.success !== undefined) {
                             if (response.success) {
                                 showSuccessMessage(response.message || (action + ' completed successfully!'));
                                 removeQuotationCard(quotationId);
                             } else {
-                                // showErrorMessage(response.message || 'Action failed. Please try again.');
                                 reEnableButtons(allActionBtns, actionBtn, originalHtml);
                             }
                         } else {
-                            // Assume success if no JSON response but no error
                             showSuccessMessage(action + ' completed successfully!');
                             removeQuotationCard(quotationId);
                         }
                     },
                     error: function(xhr, status, error) {
-                        console.log('Action error:', {
-                            status: xhr.status,
-                            statusText: xhr.statusText,
-                            responseText: xhr.responseText,
-                            error: error
-                        });
-
-                        // Check if it's actually a success (redirect or 200 status)
                         if (xhr.status === 200 || xhr.status === 302) {
                             showSuccessMessage(action + ' completed successfully!');
                             removeQuotationCard(quotationId);
@@ -926,9 +871,8 @@
             function removeQuotationCard(quotationId) {
                 $('#quotation-' + quotationId).fadeOut(500, function() {
                     $(this).remove();
-                    // Check if no more quotations left
                     if ($('.pending-quotation-card').length === 0) {
-                        location.reload(); // Reload to show "no quotations" message
+                        location.reload();
                     }
                 });
             }
@@ -939,16 +883,13 @@
                 actionBtn.html(originalHtml);
             }
 
-            // Handle download links
             $('.download-link').on('click', function(e) {
                 var link = $(this);
                 var quotationId = link.data('quotation-id');
-
                 var originalHtml = link.html();
                 link.html('<i class="fas fa-spinner fa-spin me-2"></i>Generating PDF...');
                 link.addClass('disabled');
 
-                // Create hidden iframe for download
                 var iframe = $('<iframe>', {
                     src: link.attr('href'),
                     style: 'display:none'
@@ -963,50 +904,37 @@
                 $('.download-dropdown .dropdown-toggle').dropdown('hide');
             });
 
-            // Fixed helper functions - only show in dynamic container to avoid duplicates
             function showSuccessMessage(message) {
-                // Clear any existing messages first
                 $('#dynamic-messages').empty();
-
                 var alertHtml = '<div class="alert alert-success alert-dismissible fade show" role="alert">' +
                                '<i class="fas fa-check-circle me-2"></i>' + message +
                                '<button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>' +
                                '</div>';
-
                 $('#dynamic-messages').html(alertHtml);
                 $('html, body').animate({ scrollTop: 0 }, 300);
-
-                // Auto-remove after 5 seconds
                 setTimeout(function() {
                     $('#dynamic-messages .alert-success').fadeOut();
                 }, 5000);
             }
 
             function showErrorMessage(message) {
-                // Clear any existing messages first
                 $('#dynamic-messages').empty();
-
                 var alertHtml = '<div class="alert alert-danger alert-dismissible fade show" role="alert">' +
                                '<i class="fas fa-exclamation-circle me-2"></i>' + message +
                                '<button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>' +
                                '</div>';
-
                 $('#dynamic-messages').html(alertHtml);
                 $('html, body').animate({ scrollTop: 0 }, 300);
-
-                // Auto-remove after 10 seconds
                 setTimeout(function() {
                     $('#dynamic-messages .alert-danger').fadeOut();
                 }, 10000);
             }
 
-            // Fix dropdown positioning
             $(window).on('scroll', function() {
                 $('.dropdown-menu.show').each(function() {
                     var dropdown = $(this);
                     var toggle = dropdown.prev('.dropdown-toggle');
                     var rect = toggle[0].getBoundingClientRect();
-
                     if (rect.bottom > window.innerHeight - 100) {
                         toggle.dropdown('hide');
                     }
@@ -1019,17 +947,14 @@
                 }
             });
 
-            // Initialize tooltips
             $('[data-bs-toggle="tooltip"]').tooltip();
 
-            // Smooth scroll to first quotation if many exist
             if ($('.pending-quotation-card').length > 3) {
                 $('html, body').animate({
                     scrollTop: $('.pending-quotation-card:first').offset().top - 100
                 }, 1000);
             }
 
-            // Handle dropdown positioning
             $('.dropdown-toggle').on('shown.bs.dropdown', function() {
                 var dropdown = $(this).next('.dropdown-menu');
                 var card = $(this).closest('.pending-quotation-card');

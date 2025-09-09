@@ -635,7 +635,7 @@ namespace QuotationSystem.Controllers
             if (request == null)
             {
                 return Json(new { success = false, message = "Invalid request data." });
-            }   
+            }
 
             // Fetch quotation and its details
             var quotation = await _context.Quotations
@@ -664,15 +664,13 @@ namespace QuotationSystem.Controllers
                 if (detail != null)
                 {
                     var changesData = change.Changes;
+                    // ONLY update prices, as student count editing has been removed from the UI.
                     if (decimal.TryParse(changesData.GetValueOrDefault("price_full", "0"), out decimal newFullPrice) && newFullPrice >= 0)
                         detail.FullCoursePrice = newFullPrice;
                     if (decimal.TryParse(changesData.GetValueOrDefault("price_half", "0"), out decimal newHalfPrice) && newHalfPrice >= 0)
                         detail.HalfCoursePrice = newHalfPrice;
-                    if (int.TryParse(changesData.GetValueOrDefault("students_full", "0"), out int newFullStudents) && newFullStudents >= 0)
-                        detail.FullCourseStudentCount = newFullStudents;
-                    if (int.TryParse(changesData.GetValueOrDefault("students_half", "0"), out int newHalfStudents) && newHalfStudents >= 0)
-                        detail.HalfCourseStudentCount = newHalfStudents;
 
+                    // Mark as custom price if any price was changed
                     detail.IsCustomPrice = true;
                 }
             }
@@ -687,7 +685,6 @@ namespace QuotationSystem.Controllers
 
             return Json(new { success = true, message = "Quotation pricing updated successfully." });
         }
-
 
         [HttpGet]
         public async Task<IActionResult> GetOriginalPrices(int quotationId)
