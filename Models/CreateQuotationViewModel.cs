@@ -29,7 +29,7 @@ namespace QuotationSystem.Models
 
     public class CourseOptionSelectionViewModel
     {
-        public bool IsSelected { get; set; }
+        public bool IsSelected { get; set; } // Keep this for backward compatibility if needed
         public int CourseTypeId { get; set; }
         public string CourseTypeName { get; set; }
 
@@ -39,12 +39,15 @@ namespace QuotationSystem.Models
         [Range(0.01, double.MaxValue, ErrorMessage = "Half Course Price must be positive.")]
         public decimal? HalfCoursePrice { get; set; }
 
-        // Nullable student counts
-        [Range(1, int.MaxValue, ErrorMessage = "Student count cannot be negative.")]
-        public int FullCourseStudentCount { get; set; } = 1;
+        public bool IsFullCourseSelected { get; set; }
+        public bool IsHalfCourseSelected { get; set; }
 
-        [Range(0, int.MaxValue, ErrorMessage = "Student count cannot be negative.")]
-        public int? HalfCourseStudentCount { get; set; } = 0;
+        // Nullable student counts to align with controller logic
+        [Range(0, int.MaxValue, ErrorMessage = "Full course student count cannot be negative.")]
+        public int? FullCourseStudentCount { get; set; } = 1; // Nullable, default to 1
+
+        [Range(0, int.MaxValue, ErrorMessage = "Half course student count cannot be negative.")]
+        public int? HalfCourseStudentCount { get; set; } = 0; // Already nullable
 
         // Original prices for comparison
         public decimal OriginalFullCoursePrice { get; set; }

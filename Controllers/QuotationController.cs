@@ -50,6 +50,8 @@ namespace QuotationSystem.Controllers
                         OriginalHalfCoursePrice = co.HalfCoursePrice,
                         FullCourseStudentCount = 1,
                         HalfCourseStudentCount = 0,
+                        IsFullCourseSelected = false,
+                        IsHalfCourseSelected = false
                     }).ToList()
                 }).ToList()
             };
@@ -64,20 +66,30 @@ namespace QuotationSystem.Controllers
             if (userId == null)
                 return RedirectToAction("Login", "Account");
 
+            // Validate that at least one Full or Half course is selected
             var selectedOptions = model.CourseSelections
-                .SelectMany(cs => cs.CourseOptions.Where(co => co.IsSelected))
+                .SelectMany(cs => cs.CourseOptions
+                    .Where(co => co.IsFullCourseSelected || co.IsHalfCourseSelected))
                 .ToList();
 
             if (!selectedOptions.Any())
             {
-                ModelState.AddModelError("", "At least one course option must be selected.");
+                ModelState.AddModelError("", "At least one Full or Half course option must be selected.");
             }
 
+            // Validate prices and student counts for selected options
             foreach (var option in selectedOptions)
             {
-                if (option.FullCoursePrice <= 0 || option.HalfCoursePrice <= 0)
+                if (option.IsFullCourseSelected)
                 {
-                    ModelState.AddModelError("", $"Prices must be positive for all selected options.");
+                    if (option.FullCoursePrice <= 0)
+                        ModelState.AddModelError("", $"Full course price must be positive for {option.CourseTypeName}.");
+                    if (option.FullCourseStudentCount < 1)
+                        ModelState.AddModelError("", $"Full course must have at least one student for {option.CourseTypeName}.");
+                }
+                if (option.IsHalfCourseSelected && option.HalfCoursePrice <= 0)
+                {
+                    ModelState.AddModelError("", $"Half course price must be positive for {option.CourseTypeName}.");
                 }
             }
 
@@ -100,7 +112,11 @@ namespace QuotationSystem.Controllers
                         FullCoursePrice = co.FullCoursePrice,
                         HalfCoursePrice = co.HalfCoursePrice,
                         OriginalFullCoursePrice = co.FullCoursePrice,
-                        OriginalHalfCoursePrice = co.HalfCoursePrice
+                        OriginalHalfCoursePrice = co.HalfCoursePrice,
+                        FullCourseStudentCount = 1,
+                        HalfCourseStudentCount = 0,
+                        IsFullCourseSelected = false,
+                        IsHalfCourseSelected = false
                     }).ToList()
                 }).ToList();
 
@@ -117,7 +133,7 @@ namespace QuotationSystem.Controllers
                 Notes = model.Notes,
                 QuotationStatusId = 1,
                 CreatedAt = DateTime.Now,
-                TotalAmount = 0m 
+                TotalAmount = 0m
             };
 
             _context.Quotations.Add(quotation);
@@ -125,25 +141,26 @@ namespace QuotationSystem.Controllers
 
             foreach (var courseSelection in model.CourseSelections)
             {
-                foreach (var option in courseSelection.CourseOptions.Where(co => co.IsSelected))
+                foreach (var option in courseSelection.CourseOptions
+                    .Where(co => co.IsFullCourseSelected || co.IsHalfCourseSelected))
                 {
                     var quotationDetail = new QuotationDetail
                     {
                         QuotationId = quotation.QuotationId,
                         CourseId = courseSelection.CourseId,
                         CourseTypeId = option.CourseTypeId,
-                        FullCoursePrice = option.FullCoursePrice ?? 0,
-                        HalfCoursePrice = option.HalfCoursePrice ?? 0,
-                        IsCustomPrice = option.FullCoursePrice != option.OriginalFullCoursePrice ||
-                                       option.HalfCoursePrice != option.OriginalHalfCoursePrice,
-                        FullCourseStudentCount = option.FullCourseStudentCount,
-                        HalfCourseStudentCount = option.HalfCourseStudentCount,
+                        FullCoursePrice = option.IsFullCourseSelected ? option.FullCoursePrice ?? 0 : 0,
+                        HalfCoursePrice = option.IsHalfCourseSelected ? option.HalfCoursePrice ?? 0 : 0,
+                        IsCustomPrice = (option.IsFullCourseSelected && option.FullCoursePrice != option.OriginalFullCoursePrice) ||
+                                       (option.IsHalfCourseSelected && option.HalfCoursePrice != option.OriginalHalfCoursePrice),
+                        FullCourseStudentCount = option.IsFullCourseSelected ? option.FullCourseStudentCount ?? 1 : 0,
+                        HalfCourseStudentCount = option.IsHalfCourseSelected ? option.HalfCourseStudentCount ?? 0 : 0,
                         CreatedAt = DateTime.Now
                     };
 
                     _context.QuotationDetails.Add(quotationDetail);
                     quotation.TotalAmount += ((quotationDetail.FullCoursePrice ?? 0) * (quotationDetail.FullCourseStudentCount ?? 0)) +
-                                   ((quotationDetail.HalfCoursePrice ?? 0) * (quotationDetail.HalfCourseStudentCount ?? 0));
+                                            ((quotationDetail.HalfCoursePrice ?? 0) * (quotationDetail.HalfCourseStudentCount ?? 0));
                 }
             }
 
@@ -209,7 +226,8 @@ namespace QuotationSystem.Controllers
                         HalfCoursePrice = co.HalfCoursePrice,
                         OriginalFullCoursePrice = co.FullCoursePrice,
                         OriginalHalfCoursePrice = co.HalfCoursePrice,
-                        IsSelected = quotation.QuotationDetails.Any(qd => qd.CourseId == c.CourseId && qd.CourseTypeId == co.CourseTypeId),
+                        IsFullCourseSelected = quotation.QuotationDetails.Any(qd => qd.CourseId == c.CourseId && qd.CourseTypeId == co.CourseTypeId && qd.FullCoursePrice > 0),
+                        IsHalfCourseSelected = quotation.QuotationDetails.Any(qd => qd.CourseId == c.CourseId && qd.CourseTypeId == co.CourseTypeId && qd.HalfCoursePrice > 0),
                         FullCourseStudentCount = quotation.QuotationDetails
                             .FirstOrDefault(qd => qd.CourseId == c.CourseId && qd.CourseTypeId == co.CourseTypeId)?.FullCourseStudentCount ?? 1,
                         HalfCourseStudentCount = quotation.QuotationDetails
@@ -247,20 +265,29 @@ namespace QuotationSystem.Controllers
                 return RedirectToAction("List");
             }
 
+            // Validate selected options
             var selectedOptions = model.CourseSelections
-                .SelectMany(cs => cs.CourseOptions.Where(co => co.IsSelected))
+                .SelectMany(cs => cs.CourseOptions
+                    .Where(co => co.IsFullCourseSelected || co.IsHalfCourseSelected))
                 .ToList();
 
             if (!selectedOptions.Any())
             {
-                ModelState.AddModelError("", "At least one course option must be selected.");
+                ModelState.AddModelError("", "At least one Full or Half course option must be selected.");
             }
 
             foreach (var option in selectedOptions)
             {
-                if (option.FullCoursePrice <= 0 || option.HalfCoursePrice <= 0)
+                if (option.IsFullCourseSelected)
                 {
-                    ModelState.AddModelError("", $"Prices must be positive for all selected options.");
+                    if (option.FullCoursePrice <= 0)
+                        ModelState.AddModelError("", $"Full course price must be positive for {option.CourseTypeName}.");
+                    if (option.FullCourseStudentCount < 1)
+                        ModelState.AddModelError("", $"Full course must have at least one student for {option.CourseTypeName}.");
+                }
+                if (option.IsHalfCourseSelected && option.HalfCoursePrice <= 0)
+                {
+                    ModelState.AddModelError("", $"Half course price must be positive for {option.CourseTypeName}.");
                 }
             }
 
@@ -283,7 +310,11 @@ namespace QuotationSystem.Controllers
                         FullCoursePrice = co.FullCoursePrice,
                         HalfCoursePrice = co.HalfCoursePrice,
                         OriginalFullCoursePrice = co.FullCoursePrice,
-                        OriginalHalfCoursePrice = co.HalfCoursePrice
+                        OriginalHalfCoursePrice = co.HalfCoursePrice,
+                        FullCourseStudentCount = 1,
+                        HalfCourseStudentCount = 0,
+                        IsFullCourseSelected = false,
+                        IsHalfCourseSelected = false
                     }).ToList()
                 }).ToList();
 
@@ -303,23 +334,26 @@ namespace QuotationSystem.Controllers
 
             foreach (var courseSelection in model.CourseSelections)
             {
-                foreach (var option in courseSelection.CourseOptions.Where(co => co.IsSelected))
+                foreach (var option in courseSelection.CourseOptions
+                    .Where(co => co.IsFullCourseSelected || co.IsHalfCourseSelected))
                 {
                     var quotationDetail = new QuotationDetail
                     {
                         QuotationId = quotation.QuotationId,
                         CourseId = courseSelection.CourseId,
                         CourseTypeId = option.CourseTypeId,
-                        FullCoursePrice = option.FullCoursePrice ?? 0,
-                        HalfCoursePrice = option.HalfCoursePrice ?? 0,
-                        IsCustomPrice = option.FullCoursePrice != option.OriginalFullCoursePrice ||
-                                       option.HalfCoursePrice != option.OriginalHalfCoursePrice,
-                        FullCourseStudentCount = option.FullCourseStudentCount,
-                        HalfCourseStudentCount = option.HalfCourseStudentCount,
+                        FullCoursePrice = option.IsFullCourseSelected ? option.FullCoursePrice ?? 0 : 0,
+                        HalfCoursePrice = option.IsHalfCourseSelected ? option.HalfCoursePrice ?? 0 : 0,
+                        IsCustomPrice = (option.IsFullCourseSelected && option.FullCoursePrice != option.OriginalFullCoursePrice) ||
+                                       (option.IsHalfCourseSelected && option.HalfCoursePrice != option.OriginalHalfCoursePrice),
+                        FullCourseStudentCount = option.IsFullCourseSelected ? option.FullCourseStudentCount ?? 1 : 0,
+                        HalfCourseStudentCount = option.IsHalfCourseSelected ? option.HalfCourseStudentCount ?? 0 : 0,
                         CreatedAt = DateTime.Now
                     };
 
                     _context.QuotationDetails.Add(quotationDetail);
+                    quotation.TotalAmount += ((quotationDetail.FullCoursePrice ?? 0) * (quotationDetail.FullCourseStudentCount ?? 0)) +
+                                            ((quotationDetail.HalfCoursePrice ?? 0) * (quotationDetail.HalfCourseStudentCount ?? 0));
                 }
             }
 

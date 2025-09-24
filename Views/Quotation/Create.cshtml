@@ -317,36 +317,30 @@
         }
 
         @@media (max-width: 1200px) {
-            .content-wrapper
+            .content-wrapper {
+                flex-direction: column;
+                height: auto;
+            }
 
-        {
-            flex-direction: column;
-            height: auto;
-        }
+            .left-column {
+                flex: none;
+            }
 
-        .left-column {
-            flex: none;
-        }
-
-        .main-container {
-            height: auto;
-            overflow: visible;
-        }
-
+            .main-container {
+                height: auto;
+                overflow: visible;
+            }
         }
 
         @@media (max-width: 768px) {
-            body
+            body {
+                padding: 0.5rem;
+                padding-top: calc(0.5rem + 60px);
+            }
 
-        {
-            padding: 0.5rem;
-            padding-top: calc(0.5rem + 60px);
-        }
-
-        .section-content {
-            padding: 1rem;
-        }
-
+            .section-content {
+                padding: 1rem;
+            }
         }
     </style>
 </head>
@@ -368,7 +362,6 @@
                 </ul>
             </div>
         }
-
         <form asp-action="Create" method="post" id="quotationForm" class="h-100">
             <div class="content-wrapper">
                 <!-- Left Column - Company Information -->
@@ -377,6 +370,7 @@
                         <i class="fas fa-building me-2"></i>Company Information
                     </div>
                     <div class="section-content">
+                        <!-- RESTORED FIELDS -->
                         <div class="form-group">
                             <label class="form-label">
                                 Company Name <span class="required">*</span>
@@ -384,7 +378,6 @@
                             <input asp-for="CompanyName" class="form-control" required placeholder="Enter company name" />
                             <span asp-validation-for="CompanyName" class="form-text text-danger"></span>
                         </div>
-
                         <div class="form-group">
                             <label class="form-label">
                                 Email Address <span class="required">*</span>
@@ -392,7 +385,6 @@
                             <input asp-for="Email" class="form-control" type="email" required placeholder="company@example.com" />
                             <span asp-validation-for="Email" class="form-text text-danger"></span>
                         </div>
-
                         <div class="form-group">
                             <label class="form-label">
                                 Contact Number <span class="required">*</span>
@@ -400,7 +392,6 @@
                             <input asp-for="ContactDetails" class="form-control" required placeholder="Phone number" />
                             <span asp-validation-for="ContactDetails" class="form-text text-danger"></span>
                         </div>
-
                         <div class="form-group">
                             <label class="form-label">
                                 Contact Person <span class="required">*</span>
@@ -408,7 +399,6 @@
                             <input asp-for="ContactPerson" class="form-control" required placeholder="Contact person name" />
                             <span asp-validation-for="ContactPerson" class="form-text text-danger"></span>
                         </div>
-
                         <div class="form-group">
                             <label class="form-label">
                                 Notes <span class="text-muted">(Optional)</span>
@@ -437,7 +427,6 @@
                             </div>
                         </div>
                     </div>
-
                     <div class="action-buttons">
                         <a href="@Url.Action("List")" class="btn btn-outline-secondary">
                             <i class="fas fa-arrow-left me-1"></i>Cancel
@@ -456,14 +445,12 @@
                     <div class="section-content">
                         <div class="alert alert-info border-0 mb-3" style="background-color: #f8f9fa; border-left: 4px solid #3498db !important; padding: 0.75rem;">
                             <i class="fas fa-info-circle me-2"></i>
-                            Click on courses to select and configure pricing. Selected courses will expand for detailed configuration.
+                            Select <strong>Full</strong> or <strong>Half</strong> courses for each option. Configure pricing and student counts as needed.
                         </div>
-
                         <div class="courses-container">
                             @for (int courseIndex = 0; courseIndex < Model.CourseSelections.Count; courseIndex++)
                             {
                                 var course = Model.CourseSelections[courseIndex];
-
                                 <div class="course-item" data-course-index="@courseIndex">
                                     <div class="course-header" onclick="toggleCourse(@courseIndex)">
                                         <div class="d-flex justify-content-between align-items-center">
@@ -484,13 +471,11 @@
                                             </div>
                                         </div>
                                     </div>
-
                                     <div id="course-content-@courseIndex" class="course-content">
                                         @for (int optionIndex = 0; optionIndex < course.CourseOptions.Count; optionIndex++)
                                         {
                                             var option = course.CourseOptions[optionIndex];
                                             var globalIndex = $"{courseIndex}_{optionIndex}";
-
                                             <div class="course-option" data-course="@courseIndex" data-option="@optionIndex">
                                                 <!-- Hidden Fields -->
                                                 <input type="hidden" asp-for="CourseSelections[courseIndex].CourseId" />
@@ -501,42 +486,57 @@
                                                 <input type="hidden" asp-for="CourseSelections[courseIndex].CourseOptions[optionIndex].OriginalFullCoursePrice" />
                                                 <input type="hidden" asp-for="CourseSelections[courseIndex].CourseOptions[optionIndex].OriginalHalfCoursePrice" />
 
+                                                <!-- Full Course -->
                                                 <div class="form-check mb-2">
                                                     <input type="checkbox"
-                                                           asp-for="CourseSelections[courseIndex].CourseOptions[optionIndex].IsSelected"
-                                                           class="form-check-input course-option-checkbox"
-                                                           id="option_@globalIndex" />
-                                                    <label class="form-check-label fw-semibold" for="option_@globalIndex">
-                                                        <i class="fas fa-star me-1 text-warning"></i>@option.CourseTypeName Course
+                                                           asp-for="CourseSelections[courseIndex].CourseOptions[optionIndex].IsFullCourseSelected"
+                                                           class="form-check-input course-option-checkbox full-course-checkbox"
+                                                           id="full_option_@globalIndex" />
+                                                    <label class="form-check-label fw-semibold" for="full_option_@globalIndex">
+                                                        <i class="fas fa-star me-1 text-warning"></i>@option.CourseTypeName — Full Course
                                                     </label>
                                                 </div>
 
-                                                <div class="pricing-section" style="opacity: 0.5; pointer-events: none;">
+                                                <!-- Half Course -->
+                                                <div class="form-check mb-2">
+                                                    <input type="checkbox"
+                                                           asp-for="CourseSelections[courseIndex].CourseOptions[optionIndex].IsHalfCourseSelected"
+                                                           class="form-check-input course-option-checkbox half-course-checkbox"
+                                                           id="half_option_@globalIndex" />
+                                                    <label class="form-check-label fw-semibold" for="half_option_@globalIndex">
+                                                        <i class="fas fa-star me-1 text-warning"></i>@option.CourseTypeName — Half Course
+                                                    </label>
+                                                </div>
+
+                                                <div class="pricing-section">
                                                     <div class="price-row">
-                                                        <div class="price-group">
+                                                        <!-- Full Course Group -->
+                                                        <div class="price-group full-course-group" style="opacity: 0.5; pointer-events: none;">
                                                             <div class="price-label">Full Course</div>
                                                             <div class="original-price">Default: QAR @option.OriginalFullCoursePrice.ToString("N2")</div>
                                                             <input type="number" step="0.01"
                                                                    asp-for="CourseSelections[courseIndex].CourseOptions[optionIndex].FullCoursePrice"
-                                                                   class="form-control form-control-sm course-price-input" placeholder="Price" />
-                                                            <div class="original-price">Student Count :</div>
+                                                                   class="form-control form-control-sm course-price-input full-course-price" placeholder="Price" />
+                                                            <div class="original-price mt-1">Students:</div>
                                                             <input type="number"
                                                                    asp-for="CourseSelections[courseIndex].CourseOptions[optionIndex].FullCourseStudentCount"
-                                                                   class="form-control form-control-sm student-count-input mt-1"
+                                                                   class="form-control form-control-sm student-count-input full-course-students mt-1"
                                                                    min="1"
                                                                    value="1"
                                                                    placeholder="Students" />
                                                         </div>
-                                                        <div class="price-group">
+
+                                                        <!-- Half Course Group -->
+                                                        <div class="price-group half-course-group" style="opacity: 0.5; pointer-events: none;">
                                                             <div class="price-label">Half Course</div>
                                                             <div class="original-price">Default: QAR @option.OriginalHalfCoursePrice.ToString("N2")</div>
                                                             <input type="number" step="0.01"
                                                                    asp-for="CourseSelections[courseIndex].CourseOptions[optionIndex].HalfCoursePrice"
-                                                                   class="form-control form-control-sm course-price-input" placeholder="Price" />
-                                                            <div class="original-price">Student Count :</div>
+                                                                   class="form-control form-control-sm course-price-input half-course-price" placeholder="Price" />
+                                                            <div class="original-price mt-1">Students:</div>
                                                             <input type="number"
                                                                    asp-for="CourseSelections[courseIndex].CourseOptions[optionIndex].HalfCourseStudentCount"
-                                                                   class="form-control form-control-sm student-count-input-halfcourse mt-1"
+                                                                   class="form-control form-control-sm student-count-input half-course-students mt-1"
                                                                    min="0"
                                                                    placeholder="Students" />
                                                         </div>
@@ -546,7 +546,7 @@
                                                                 data-course="@courseIndex" data-option="@optionIndex"
                                                                 data-full="@option.OriginalFullCoursePrice"
                                                                 data-half="@option.OriginalHalfCoursePrice">
-                                                            <i class="fas fa-undo me-1"></i>Reset
+                                                            <i class="fas fa-undo me-1"></i>Reset Prices
                                                         </button>
                                                     </div>
                                                 </div>
@@ -562,19 +562,33 @@
         </form>
     </div>
 
+
+    <!-- Keep the existing HTML unchanged, only update the JavaScript section -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.6.0/jquery.min.js"></script>
     <script>
         // Global function to toggle course sections
+        // function toggleCourse(courseIndex) {
+        //     var content = $('#course-content-' + courseIndex);
+        //     var icon = $('#toggle-icon-' + courseIndex);
+        //     var courseItem = $('[data-course-index="' + courseIndex + '"]');
+
+        //     Check if any options are selected for this course
+        //     var hasSelected = content.find('.course-option-checkbox:checked').length > 0;
+
+        //     content.toggleClass('show');
+        //     icon.toggleClass('fa-chevron-down fa-chevron-up');
+        //     if (hasSelected) {
+        //         courseItem.find('.course-header').addClass('selected');
+        //     } else if (!content.hasClass('show')) {
+        //         courseItem.find('.course-header').removeClass('selected');
+        //     }
+        // }
+
         function toggleCourse(courseIndex) {
             var content = $('#course-content-' + courseIndex);
             var icon = $('#toggle-icon-' + courseIndex);
-            var courseItem = $('[data-course-index="' + courseIndex + '"]');
-
-            // Check if any options are selected for this course
-            var hasSelected = content.find('.course-option-checkbox:checked').length > 0;
-
             content.toggleClass('show');
-
+            icon.toggleClass('fa-chevron-down fa-chevron-up');
         }
 
         $(document).ready(function () {
@@ -583,46 +597,37 @@
                 var courseOption = $(this).closest('.course-option');
                 var courseContent = $(this).closest('.course-content');
                 var courseIndex = $(this).closest('[data-course-index]').data('course-index');
-                var pricingSection = courseOption.find('.pricing-section');
-                var priceInputs = courseOption.find('input[type="number"]');
+                var isFullCourse = $(this).hasClass('full-course-checkbox');
+                var group = isFullCourse ? courseOption.find('.full-course-group') : courseOption.find('.half-course-group');
+                var priceInput = group.find('.course-price-input');
+                var studentInput = group.find('.student-count-input');
 
                 if (this.checked) {
                     courseOption.addClass('selected');
-                    pricingSection.css({'opacity': '1', 'pointer-events': 'auto'});
-                    priceInputs.prop('disabled', false);
+                    group.css({ 'opacity': '1', 'pointer-events': 'auto' });
+                    priceInput.prop('disabled', false);
+                    studentInput.prop('disabled', false);
 
-                    // Set default values for student counts if they're empty
-                    // courseOption.find('.student-count-input').each(function() {
-                    //     if (!$(this).val() || $(this).val() == '0') {
-                    //         $(this).val('1');
-                    //     }
-                    // });
-
-                    // Auto-expand the course section
-                    if (!courseContent.hasClass('show')) {
-                        toggleCourse(courseIndex);
+                    // Set default student count for full course
+                    if (isFullCourse && (!studentInput.val() || studentInput.val() == '0')) {
+                        studentInput.val('1');
                     }
                 } else {
-                    courseOption.removeClass('selected');
-                    pricingSection.css({'opacity': '0.5', 'pointer-events': 'none'});
-                    priceInputs.prop('disabled', true);
+                    group.css({ 'opacity': '0.5', 'pointer-events': 'none' });
+                    priceInput.prop('disabled', true);
+                    studentInput.prop('disabled', true);
+                    studentInput.val(isFullCourse ? '1' : '0'); // Reset to default
+                }
 
-                    // Reset student count inputs to default value instead of clearing them
-                    courseOption.find('.student-count-input').val('1');
-
-                    // Check if any other options in this course are selected
-                    var otherSelected = courseContent.find('.course-option-checkbox:checked').length;
-                    if (otherSelected === 0) {
-                        // Auto-collapse if no selections
-                        if (courseContent.hasClass('show')) {
-                            toggleCourse(courseIndex);
-                        }
-                    }
+                // Auto-expand the course section if selected
+                if (this.checked && !courseContent.hasClass('show')) {
+                    toggleCourse(courseIndex);
                 }
 
                 updateSummary();
                 updateSelectedCounts();
                 updateCourseHeaderState();
+                highlightPriceChanges(courseOption);
             });
 
             // Handle input changes
@@ -651,21 +656,27 @@
                 var totalStudents = 0;
                 var estimatedTotal = 0;
 
-                $('.course-option-checkbox:checked').each(function() {
+                $('.course-option-checkbox:checked').each(function () {
                     var courseOption = $(this).closest('.course-option');
-                    var fullPrice = parseFloat(courseOption.find('input[name*="FullCoursePrice"]').val()) || 0;
-                    var halfPrice = parseFloat(courseOption.find('input[name*="HalfCoursePrice"]').val()) || 0;
-                    var fullStudents = parseInt(courseOption.find('input[name*="FullCourseStudentCount"]').val()) || 0;
-                    var halfStudents = parseInt(courseOption.find('input[name*="HalfCourseStudentCount"]').val()) || 0;
+                    var isFullCourse = $(this).hasClass('full-course-checkbox');
+                    var priceInput = isFullCourse ?
+                        courseOption.find('.full-course-price') :
+                        courseOption.find('.half-course-price');
+                    var studentInput = isFullCourse ?
+                        courseOption.find('.full-course-students') :
+                        courseOption.find('.half-course-students');
+
+                    var price = parseFloat(priceInput.val()) || 0;
+                    var students = parseInt(studentInput.val()) || 0;
 
                     totalSelections++;
-                    totalStudents += (fullStudents + halfStudents);
-                    estimatedTotal += (fullPrice * fullStudents) + (halfPrice * halfStudents);
+                    totalStudents += students;
+                    estimatedTotal += price * students;
                 });
 
                 $('#total-selections').text(totalSelections);
                 $('#total-students').text(totalStudents);
-                $('#estimated-total').text('QAR ' + estimatedTotal.toLocaleString('en-US', {minimumFractionDigits: 0, maximumFractionDigits: 0}));
+                $('#estimated-total').text('QAR ' + estimatedTotal.toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 0 }));
 
                 if (totalSelections > 0) {
                     $('#selection-summary').removeClass('d-none');
@@ -675,7 +686,7 @@
             }
 
             function updateSelectedCounts() {
-                $('[data-course-index]').each(function() {
+                $('[data-course-index]').each(function () {
                     var courseIndex = $(this).data('course-index');
                     var selectedCount = $(this).find('.course-option-checkbox:checked').length;
                     var badge = $('#selected-count-' + courseIndex);
@@ -690,7 +701,7 @@
             }
 
             function updateCourseHeaderState() {
-                $('[data-course-index]').each(function() {
+                $('[data-course-index]').each(function () {
                     var hasSelected = $(this).find('.course-option-checkbox:checked').length > 0;
                     var header = $(this).find('.course-header');
 
@@ -703,22 +714,30 @@
             }
 
             function highlightPriceChanges(courseOption) {
-                var fullPriceInput = courseOption.find('input[name*="FullCoursePrice"]');
-                var halfPriceInput = courseOption.find('input[name*="HalfCoursePrice"]');
+                var fullPriceInput = courseOption.find('.full-course-price');
+                var halfPriceInput = courseOption.find('.half-course-price');
                 var resetBtn = courseOption.find('.reset-prices');
 
-                var currentFullPrice = parseFloat(fullPriceInput.val());
-                var currentHalfPrice = parseFloat(halfPriceInput.val());
-                var originalFullPrice = parseFloat(resetBtn.data('full'));
-                var originalHalfPrice = parseFloat(resetBtn.data('half'));
+                var currentFullPrice = parseFloat(fullPriceInput.val()) || 0;
+                var currentHalfPrice = parseFloat(halfPriceInput.val()) || 0;
+                var originalFullPrice = parseFloat(resetBtn.data('full')) || 0;
+                var originalHalfPrice = parseFloat(resetBtn.data('half')) || 0;
 
-                if (currentFullPrice !== originalFullPrice || currentHalfPrice !== originalHalfPrice) {
+                if (currentFullPrice !== originalFullPrice) {
                     fullPriceInput.css({ 'border-color': '#f39c12', 'background-color': '#fff9e6' });
-                    halfPriceInput.css({ 'border-color': '#f39c12', 'background-color': '#fff9e6' });
                     resetBtn.removeClass('btn-outline-secondary').addClass('btn-warning');
                 } else {
                     fullPriceInput.css({ 'border-color': '', 'background-color': '' });
+                }
+
+                if (currentHalfPrice !== originalHalfPrice) {
+                    halfPriceInput.css({ 'border-color': '#f39c12', 'background-color': '#fff9e6' });
+                    resetBtn.removeClass('btn-warning').addClass('btn-outline-secondary');
+                } else {
                     halfPriceInput.css({ 'border-color': '', 'background-color': '' });
+                }
+
+                if (currentFullPrice === originalFullPrice && currentHalfPrice === originalHalfPrice) {
                     resetBtn.removeClass('btn-warning').addClass('btn-outline-secondary');
                 }
             }
@@ -729,7 +748,39 @@
 
                 if (selectedOptions === 0) {
                     e.preventDefault();
-                    alert('Please select at least one course option before submitting.');
+                    alert('Please select at least one Full or Half course option before submitting.');
+                    return false;
+                }
+
+                // Validate prices and student counts for selected options
+                var isValid = true;
+                $('.course-option-checkbox:checked').each(function () {
+                    var courseOption = $(this).closest('.course-option');
+                    var isFullCourse = $(this).hasClass('full-course-checkbox');
+                    var priceInput = isFullCourse ?
+                        courseOption.find('.full-course-price') :
+                        courseOption.find('.half-course-price');
+                    var studentInput = isFullCourse ?
+                        courseOption.find('.full-course-students') :
+                        courseOption.find('.half-course-students');
+
+                    var price = parseFloat(priceInput.val()) || 0;
+                    var students = parseInt(studentInput.val()) || 0;
+
+                    if (price <= 0) {
+                        isValid = false;
+                        priceInput.css({ 'border-color': '#e74c3c' });
+                    }
+                    if (isFullCourse && students < 1) {
+                        isValid = false;
+                        studentInput.css({ 'border-color': '#e74c3c' });
+                    }
+                });
+
+                if (!isValid) {
+                    e.preventDefault();
+                    alert('Please ensure all selected courses have valid prices and Full courses have at least 1 student.');
+                    $('#submit-btn').prop('disabled', false).html('<i class="fas fa-paper-plane me-1"></i>Create Quotation');
                     return false;
                 }
 
@@ -737,10 +788,11 @@
             });
 
             // Initialize the state
-            $('.course-option-checkbox').each(function() {
+            $('.course-option-checkbox').each(function () {
                 $(this).trigger('change');
             });
         });
     </script>
+
 </body>
 </html>
