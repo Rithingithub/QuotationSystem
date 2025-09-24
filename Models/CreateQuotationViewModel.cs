@@ -47,7 +47,7 @@ namespace QuotationSystem.Models
         public int? FullCourseStudentCount { get; set; } = 1; // Nullable, default to 1
 
         [Range(0, int.MaxValue, ErrorMessage = "Half course student count cannot be negative.")]
-        public int? HalfCourseStudentCount { get; set; } = 0; // Already nullable
+        public int? HalfCourseStudentCount { get; set; } = 1; // Already nullable
 
         // Original prices for comparison
         public decimal OriginalFullCoursePrice { get; set; }

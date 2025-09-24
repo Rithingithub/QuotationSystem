@@ -27,7 +27,9 @@
         // Calculated properties
         public decimal FullCourseTotal => (FullCoursePrice ?? 0) * (FullCourseStudentCount ?? 0);
         public decimal HalfCourseTotal => (HalfCoursePrice ?? 0) * (HalfCourseStudentCount ?? 0);
-        public decimal TotalCost => FullCourseTotal + HalfCourseTotal;
+        public decimal TotalCost =>
+            (FullCoursePrice ?? 0) * (FullCourseStudentCount ?? 0) +
+            (HalfCoursePrice ?? 0) * (HalfCourseStudentCount ?? 0);
         public int TotalStudentsForThisDetail => (FullCourseStudentCount ?? 0) + (HalfCourseStudentCount ?? 0);
     }
 }

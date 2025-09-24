@@ -49,7 +49,7 @@ namespace QuotationSystem.Controllers
                         OriginalFullCoursePrice = co.FullCoursePrice,
                         OriginalHalfCoursePrice = co.HalfCoursePrice,
                         FullCourseStudentCount = 1,
-                        HalfCourseStudentCount = 0,
+                        HalfCourseStudentCount = 1,
                         IsFullCourseSelected = false,
                         IsHalfCourseSelected = false
                     }).ToList()

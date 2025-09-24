@@ -179,97 +179,128 @@
                                                     var courseOption = detail.Course?.CourseOptions?.FirstOrDefault(co => co.CourseTypeId == detail.CourseTypeId);
                                                     var originalFullPrice = courseOption?.FullCoursePrice ?? detail.FullCoursePrice;
                                                     var originalHalfPrice = courseOption?.HalfCoursePrice ?? detail.HalfCoursePrice;
-                                                    var fullDiscount = originalFullPrice > 0 ? ((originalFullPrice - detail.FullCoursePrice) / originalFullPrice) * 100 : 0;
-                                                    var halfDiscount = originalHalfPrice > 0 ? ((originalHalfPrice - detail.HalfCoursePrice) / originalHalfPrice) * 100 : 0;
+
+                                                    var hasFull = (detail.FullCourseStudentCount ?? 0) > 0;
+                                                    var hasHalf = (detail.HalfCourseStudentCount ?? 0) > 0;
+
+                                                    var fullDiscount = hasFull && originalFullPrice > 0 ? ((originalFullPrice - (detail.FullCoursePrice ?? 0)) / originalFullPrice) * 100 : 0;
+                                                    var halfDiscount = hasHalf && originalHalfPrice > 0 ? ((originalHalfPrice - (detail.HalfCoursePrice ?? 0)) / originalHalfPrice) * 100 : 0;
 
                                                     <tr data-detail-id="@detail.QuotationDetailId">
                                                         <td class="fw-bold">@detail.Course.CourseName</td>
                                                         <td>
-                                                            <span class="badge bg-secondary">
-                                                                @detail.Course.VehicleType
-                                                            </span>
+                                                            <span class="badge bg-secondary">@detail.Course.VehicleType</span>
                                                         </td>
                                                         <td>
-                                                            <span class="badge bg-info text-dark">
-                                                                @detail.CourseType.TypeName
-                                                            </span>
+                                                            <span class="badge bg-info text-dark">@detail.CourseType.TypeName</span>
                                                         </td>
                                                         <td>
-                                                            @if (detail.TotalStudentsForThisDetail > 0)
-                                                            {
-                                                                <div>
-                                                                    @if ((detail.FullCourseStudentCount ?? 0) > 0)
-                                                                    {
-                                                                        <div class="small">
-                                                                            <i class="fas fa-certificate text-primary me-1"></i>
-                                                                            Full: <strong>@detail.FullCourseStudentCount</strong>
-                                                                        </div>
-                                                                    }
-                                                                    @if ((detail.HalfCourseStudentCount ?? 0) > 0)
-                                                                    {
-                                                                        <div class="small">
-                                                                            <i class="fas fa-certificate text-info me-1"></i>
-                                                                            Half: <strong>@detail.HalfCourseStudentCount</strong>
-                                                                        </div>
-                                                                    }
-                                                                </div>
-                                                            }
-                                                            else
-                                                            {
-                                                                <span class="text-muted">Not specified</span>
-                                                            }
-                                                        </td>
-                                                        <td>
-                                                            <div class="pricing-info">
-                                                                <div class="small">
-                                                                    <strong>Full:</strong> QAR <span class="original-price">@((originalFullPrice?.ToString("N2") ?? "0.00"))</span>
-                                                                </div>
-                                                                <div class="small">
-                                                                    <strong>Half:</strong> QAR <span class="original-price">@((originalHalfPrice?.ToString("N2") ?? "0.00"))</span>
-                                                                </div>
+                                                            <div>
+                                                                @if (hasFull)
+                                                                {
+                                                                    <div class="small">
+                                                                        <i class="fas fa-certificate text-primary me-1"></i>
+                                                                        Full: <strong>@detail.FullCourseStudentCount</strong>
+                                                                    </div>
+                                                                }
+                                                                @if (hasHalf)
+                                                                {
+                                                                    <div class="small">
+                                                                        <i class="fas fa-certificate text-info me-1"></i>
+                                                                        Half: <strong>@detail.HalfCourseStudentCount</strong>
+                                                                    </div>
+                                                                }
+                                                                @if (!hasFull && !hasHalf)
+                                                                {
+                                                                    <span class="text-muted">No students</span>
+                                                                }
                                                             </div>
                                                         </td>
                                                         <td>
                                                             <div class="pricing-info">
-                                                                <div class="small">
-                                                                    <strong>Full:</strong> QAR
-                                                                    <span class="discount-price-display">@((detail.FullCoursePrice ?? 0).ToString("N2"))</span>
-                                                                    <input type="number" class="form-control form-control-sm discount-price-edit d-none"
-                                                                           value="@detail.FullCoursePrice" min="0" step="0.01" data-type="full"
-                                                                           data-original="@originalFullPrice" style="width: 80px; display: inline-block;"
-                                                                           required oninvalid="this.setCustomValidity('Please enter a valid price')"
-                                                                           oninput="this.setCustomValidity('')">
-                                                                </div>
-                                                                <div class="small">
-                                                                    <strong>Half:</strong> QAR
-                                                                    <span class="discount-price-display">@((detail.HalfCoursePrice ?? 0).ToString("N2"))</span>
-                                                                    <input type="number" class="form-control form-control-sm discount-price-edit d-none"
-                                                                           value="@detail.HalfCoursePrice" min="0" step="0.01" data-type="half"
-                                                                           data-original="@originalHalfPrice" style="width: 80px; display: inline-block;"
-                                                                           required oninvalid="this.setCustomValidity('Please enter a valid price')"
-                                                                           oninput="this.setCustomValidity('')">
-                                                                </div>
+                                                                @if (hasFull)
+                                                                {
+                                                                    <div class="small">
+                                                                        <strong>Full:</strong> QAR <span class="original-price">@originalFullPrice?.ToString("N2")</span>
+                                                                    </div>
+                                                                }
+                                                                @if (hasHalf)
+                                                                {
+                                                                    <div class="small">
+                                                                        <strong>Half:</strong> QAR <span class="original-price">@originalHalfPrice?.ToString("N2")</span>
+                                                                    </div>
+                                                                }
+                                                                @if (!hasFull && !hasHalf)
+                                                                {
+                                                                    <span class="text-muted">—</span>
+                                                                }
                                                             </div>
                                                         </td>
                                                         <td>
                                                             <div class="pricing-info">
-                                                                <div class="small">
-                                                                    <strong>Full:</strong>
-                                                                    <span class="discount-percentage full-discount @(fullDiscount > 0 ? "text-success" : "text-muted")">
-                                                                        @((fullDiscount ?? 0).ToString("N1"))%
-                                                                    </span>
-                                                                </div>
-                                                                <div class="small">
-                                                                    <strong>Half:</strong>
-                                                                    <span class="discount-percentage half-discount @(halfDiscount > 0 ? "text-success" : "text-muted")">
-                                                                        @((halfDiscount ?? 0).ToString("N1"))%
-                                                                    </span>
-                                                                </div>
+                                                                @if (hasFull)
+                                                                {
+                                                                    <div class="small">
+                                                                        <strong>Full:</strong> QAR
+                                                                        <span class="discount-price-display">@((detail.FullCoursePrice ?? 0).ToString("N2"))</span>
+                                                                        <input type="number" class="form-control form-control-sm discount-price-edit d-none"
+                                                                               value="@detail.FullCoursePrice" min="0" step="0.01" data-type="full"
+                                                                               data-original="@originalFullPrice" style="width: 80px; display: inline-block;"
+                                                                               required oninvalid="this.setCustomValidity('Please enter a valid price')"
+                                                                               oninput="this.setCustomValidity('')">
+                                                                    </div>
+                                                                }
+                                                                @if (hasHalf)
+                                                                {
+                                                                    <div class="small">
+                                                                        <strong>Half:</strong> QAR
+                                                                        <span class="discount-price-display">@((detail.HalfCoursePrice ?? 0).ToString("N2"))</span>
+                                                                        <input type="number" class="form-control form-control-sm discount-price-edit d-none"
+                                                                               value="@detail.HalfCoursePrice" min="0" step="0.01" data-type="half"
+                                                                               data-original="@originalHalfPrice" style="width: 80px; display: inline-block;"
+                                                                               required oninvalid="this.setCustomValidity('Please enter a valid price')"
+                                                                               oninput="this.setCustomValidity('')">
+                                                                    </div>
+                                                                }
+                                                                @if (!hasFull && !hasHalf)
+                                                                {
+                                                                    <span class="text-muted">—</span>
+                                                                }
+                                                            </div>
+                                                        </td>
+                                                        <td>
+                                                            <div class="pricing-info">
+                                                                @if (hasFull)
+                                                                {
+                                                                    <div class="small">
+                                                                        <strong>Full:</strong>
+                                                                        <span class="discount-percentage full-discount @(fullDiscount > 0 ? "text-success" : "text-muted")">
+                                                                            @((fullDiscount ?? 0).ToString("N1"))%
+                                                                        </span>
+                                                                    </div>
+                                                                }
+                                                                @if (hasHalf)
+                                                                {
+                                                                    <div class="small">
+                                                                        <strong>Half:</strong>
+                                                                        <span class="discount-percentage half-discount @(halfDiscount > 0 ? "text-success" : "text-muted")">
+                                                                            @((halfDiscount ?? 0).ToString("N1"))%
+                                                                        </span>
+                                                                    </div>
+                                                                }
+                                                                @if (!hasFull && !hasHalf)
+                                                                {
+                                                                    <span class="text-muted">—</span>
+                                                                }
                                                             </div>
                                                         </td>
                                                         <td class="fw-bold text-success">
-                                                            QAR <span class="total-cost">@detail.TotalCost.ToString("N2")</span>
-                                                            @if (detail.TotalCost == 0)
+                                                            @{
+                                                                var totalCost = ((detail.FullCoursePrice ?? 0) * (detail.FullCourseStudentCount ?? 0)) +
+                                                                ((detail.HalfCoursePrice ?? 0) * (detail.HalfCourseStudentCount ?? 0));
+                                                            }
+                                                            QAR <span class="total-cost">@totalCost.ToString("N2")</span>
+                                                            @if (totalCost == 0)
                                                             {
                                                                 <div class="small text-muted">(No students)</div>
                                                             }
@@ -759,33 +790,39 @@
                 var fullPriceInput = row.find('.discount-price-edit[data-type="full"]');
                 var halfPriceInput = row.find('.discount-price-edit[data-type="half"]');
 
-                var fullPrice = parseFloat(fullPriceInput.val().replace(/[^0-9.]/g, '')) || 0;
-                var halfPrice = parseFloat(halfPriceInput.val().replace(/[^0-9.]/g, '')) || 0;
+                // Only process if the input is actually present (i.e., was rendered)
+                var fullPrice = fullPriceInput.length ? (parseFloat(fullPriceInput.val()) || 0) : 0;
+                var halfPrice = halfPriceInput.length ? (parseFloat(halfPriceInput.val()) || 0) : 0;
 
-                // Get student counts from the static display (not editable)
+                // Get student counts from the static display
+                var fullStudents = 0, halfStudents = 0;
                 var fullStudentsText = row.find('.small:contains("Full:")').find('strong').text();
                 var halfStudentsText = row.find('.small:contains("Half:")').find('strong').text();
+                if (fullStudentsText) fullStudents = parseInt(fullStudentsText) || 0;
+                if (halfStudentsText) halfStudents = parseInt(halfStudentsText) || 0;
 
-                var fullStudents = parseInt(fullStudentsText) || 0;
-                var halfStudents = parseInt(halfStudentsText) || 0;
+                // Original prices from data attributes
+                var originalFullPrice = fullPriceInput.length ? (parseFloat(fullPriceInput.data('original')) || 0) : 0;
+                var originalHalfPrice = halfPriceInput.length ? (parseFloat(halfPriceInput.data('original')) || 0) : 0;
 
-                if (fullPriceInput.hasClass('is-invalid') || halfPriceInput.hasClass('is-invalid')) {
-                    return;
+                // Update discount % only if applicable
+                if (fullPriceInput.length && originalFullPrice > 0) {
+                    var fullDiscount = ((originalFullPrice - fullPrice) / originalFullPrice) * 100;
+                    row.find('.full-discount')
+                        .text(fullDiscount.toFixed(1) + '%')
+                        .removeClass('text-success text-muted')
+                        .addClass(fullDiscount > 0 ? 'text-success' : 'text-muted');
                 }
 
-                var originalFullPrice = parseFloat(fullPriceInput.data('original').toString().replace(/[^0-9.]/g, '')) || 0;
-                var originalHalfPrice = parseFloat(halfPriceInput.data('original').toString().replace(/[^0-9.]/g, '')) || 0;
+                if (halfPriceInput.length && originalHalfPrice > 0) {
+                    var halfDiscount = ((originalHalfPrice - halfPrice) / originalHalfPrice) * 100;
+                    row.find('.half-discount')
+                        .text(halfDiscount.toFixed(1) + '%')
+                        .removeClass('text-success text-muted')
+                        .addClass(halfDiscount > 0 ? 'text-success' : 'text-muted');
+                }
 
-                var fullDiscount = originalFullPrice > 0 ? ((originalFullPrice - fullPrice) / originalFullPrice) * 100 : 0;
-                var halfDiscount = originalHalfPrice > 0 ? ((originalHalfPrice - halfPrice) / originalHalfPrice) * 100 : 0;
-
-                row.find('.full-discount').text(fullDiscount.toFixed(1) + '%')
-                   .removeClass('text-success text-muted')
-                   .addClass(fullDiscount > 0 ? 'text-success' : 'text-muted');
-                row.find('.half-discount').text(halfDiscount.toFixed(1) + '%')
-                   .removeClass('text-success text-muted')
-                   .addClass(halfDiscount > 0 ? 'text-success' : 'text-muted');
-
+                // Update total cost
                 var totalCost = (fullPrice * fullStudents) + (halfPrice * halfStudents);
                 row.find('.total-cost').text(totalCost.toLocaleString('en-US', {
                     minimumFractionDigits: 2,
