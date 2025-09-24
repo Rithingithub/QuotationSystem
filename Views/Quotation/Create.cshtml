@@ -612,7 +612,7 @@
                     group.css({ 'opacity': '1', 'pointer-events': 'auto' });
                     priceInput.prop('disabled', false);
                     studentInput.prop('disabled', false);
-                    if (isFullCourse && (!studentInput.val() || studentInput.val() == '0')) {
+                    if (!studentInput.val() || studentInput.val() == '0') {
                         studentInput.val('1');
                     }
                 } else {
@@ -620,7 +620,7 @@
                     group.css({ 'opacity': '0.5', 'pointer-events': 'none' });
                     priceInput.prop('disabled', true);
                     studentInput.prop('disabled', true);
-                    studentInput.val(isFullCourse ? '1' : '0');
+                    studentInput.val(isFullCourse ? '1' : '1');
                 }
 
                 var hasAnySelected = courseOption.find('.course-option-checkbox:checked').length > 0;
