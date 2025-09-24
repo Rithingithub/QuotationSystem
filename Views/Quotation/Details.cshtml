@@ -315,11 +315,11 @@
                                             <div class="pricing-details">
                                                 <div class="small mb-1">
                                                     <strong>Full Course:</strong>
-                                                    <span class="text-success">QAR @detail.FullCoursePrice.ToString("N2")</span>
+                                                    <span class="text-success">QAR @((detail.FullCoursePrice ?? 0).ToString("N2"))</span>
                                                 </div>
                                                 <div class="small mb-1">
                                                     <strong>Half Course:</strong>
-                                                    <span class="text-success">QAR @detail.HalfCoursePrice.ToString("N2")</span>
+                                                    <span class="text-success">QAR @((detail.HalfCoursePrice ?? 0).ToString("N2"))</span>
                                                 </div>
                                                 <div class="mt-1">
                                                     @if (detail.IsCustomPrice)
@@ -355,8 +355,8 @@
                                                         }
                                                         @if (fullCost > 0 && halfCost > 0)
                                                         {
-                                                            <div>Full: QAR @fullCost.ToString("N2")</div>
-                                                            <div>Half: QAR @halfCost.ToString("N2")</div>
+                                                            <div>Full: QAR @((fullCost ?? 0).ToString("N2"))</div>
+                                                            <div>Half: QAR @((halfCost ?? 0).ToString("N2"))</div>
                                                         }
                                                         else if (fullCost > 0)
                                                         {

@@ -354,8 +354,8 @@
                             <div class="course-description">@qd.Course.CourseName</div>
                         </td>
                         <td>
-                            <div class="price-highlight">Full: QR @qd.FullCoursePrice.ToString("N0")</div>
-                            <div class="price-highlight">Half: QR @qd.HalfCoursePrice.ToString("N0")</div>
+                            <div class="price-highlight">Full: QR @((qd.FullCoursePrice?.ToString("N0") ?? "0.00"))</div>
+                            <div class="price-highlight">Half: QR @((qd.HalfCoursePrice?.ToString("N0") ?? "0.00"))</div>
                             @if (qd.IsCustomPrice)
                             {
                                 <div class="custom-price-badge">Custom Price</div>

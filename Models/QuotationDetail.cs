@@ -13,8 +13,8 @@
         public CourseType CourseType { get; set; }
 
         // Pricing information
-        public decimal FullCoursePrice { get; set; }
-        public decimal HalfCoursePrice { get; set; }
+        public decimal? FullCoursePrice { get; set; }
+        public decimal? HalfCoursePrice { get; set; }
         public bool IsCustomPrice { get; set; }
 
         // Student counts (nullable as requested)
@@ -22,10 +22,11 @@
         public int? HalfCourseStudentCount { get; set; }
 
         public DateTime CreatedAt { get; set; } = DateTime.Now;
+        public DateTime? UpdatedAt { get; set; }
 
         // Calculated properties
-        public decimal FullCourseTotal => FullCoursePrice * (FullCourseStudentCount ?? 0);
-        public decimal HalfCourseTotal => HalfCoursePrice * (HalfCourseStudentCount ?? 0);
+        public decimal FullCourseTotal => (FullCoursePrice ?? 0) * (FullCourseStudentCount ?? 0);
+        public decimal HalfCourseTotal => (HalfCoursePrice ?? 0) * (HalfCourseStudentCount ?? 0);
         public decimal TotalCost => FullCourseTotal + HalfCourseTotal;
         public int TotalStudentsForThisDetail => (FullCourseStudentCount ?? 0) + (HalfCourseStudentCount ?? 0);
     }
