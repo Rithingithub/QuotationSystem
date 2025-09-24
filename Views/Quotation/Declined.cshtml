@@ -261,10 +261,10 @@
                                                         <td>
                                                             <div class="pricing-info">
                                                                 <div class="small">
-                                                                    <strong>Full:</strong> QAR @detail.FullCoursePrice.ToString("N2")
+                                                                    <strong>Full:</strong> QAR @((detail.FullCoursePrice ?? 0).ToString("N2"))
                                                                 </div>
                                                                 <div class="small">
-                                                                    <strong>Half:</strong> QAR @detail.HalfCoursePrice.ToString("N2")
+                                                                    <strong>Half:</strong> QAR @((detail.HalfCoursePrice ?? 0).ToString("N2"))
                                                                 </div>
                                                                 @if (detail.IsCustomPrice)
                                                                 {

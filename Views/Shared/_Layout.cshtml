@@ -43,18 +43,7 @@
                     </button>
                     <div class="navbar-collapse collapse d-sm-inline-flex justify-content-between">
                         <ul class="navbar-nav flex-grow-1">
-                            @* @if (isLoggedIn)
-                            {
-                                <li class="nav-item">
-                                    <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="Index">Home</a>
-                                </li>
-                                <li class="nav-item">
-                                    <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="Privacy">Privacy</a>
-                                </li>
-                                <li class="nav-item">
-                                    <a class="nav-link text-dark" asp-area="" asp-controller="Quotation" asp-action="Create">Create Quotation</a>
-                                </li>
-                            } *@
+                            @* Navigation items removed to avoid clutter *@
                         </ul>
 
                         <ul class="navbar-nav">
@@ -72,7 +61,7 @@
                                         <li><a class="dropdown-item" asp-controller="Quotation" asp-action="Create">Create Quotations</a></li>
                                         @if (role == "Admin")
                                         {
-                                            <li><a class="dropdown-item" asp-controller="Quotation" asp-action="Review">Review Quotations</a></li>
+                                            <li><a class="dropdown-item" asp-controller="Quotation" asp-action="Reviews">Review Quotations</a></li>
                                             <li><a class="dropdown-item" asp-controller="Quotation" asp-action="Approved">Approved </a></li>
                                             <li><a class="dropdown-item" asp-controller="Quotation" asp-action="Declined">Declined </a></li>
                                             <li><a class="dropdown-item" asp-controller="Account" asp-action="Register">Register User</a></li>
@@ -84,7 +73,6 @@
                                             <li><a class="dropdown-item" asp-controller="Quotation" asp-action="Approved">Approved </a></li>
                                             <li><a class="dropdown-item" asp-controller="Quotation" asp-action="Declined">Declined </a></li>
                                             <li><a class="dropdown-item" asp-controller="Quotation" asp-action="Pending">Pending </a></li>
-                                            @* <li><a class="dropdown-item" asp-controller="Enquiry" asp-action="AdminView">View Enquiries</a></li> *@
                                             <li><hr class="dropdown-divider" /></li>
                                         }
                                         <li><a class="dropdown-item" asp-controller="Account" asp-action="Logout">Logout</a></li>
@@ -105,20 +93,24 @@
     }
 
     <div class="container">
-        @if (TempData["Success"] != null)
+        @* Only show layout messages for non-AJAX responses and when not on Reviews page *@
+        @if (ViewContext.RouteData.Values["action"]?.ToString() != "Reviews" || TempData["IsAjaxResponse"] == null)
         {
-            <div class="alert alert-success alert-dismissible fade show mt-3" role="alert">
-                @TempData["Success"]
-                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-            </div>
-        }
+            @if (TempData["Success"] != null)
+            {
+                <div class="alert alert-success alert-dismissible fade show mt-3" role="alert">
+                    @TempData["Success"]
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+            }
 
-        @if (TempData["Error"] != null)
-        {
-            <div class="alert alert-danger alert-dismissible fade show mt-3" role="alert">
-                @TempData["Error"]
-                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-            </div>
+            @if (TempData["Error"] != null)
+            {
+                <div class="alert alert-danger alert-dismissible fade show mt-3" role="alert">
+                    @TempData["Error"]
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+            }
         }
 
         <main role="main" class="pb-3">
@@ -126,11 +118,7 @@
         </main>
     </div>
 
-    @* <footer class="border-top footer text-muted">
-        <div class="container">
-            &copy; 2025 - QuotationSystem - <a asp-area="" asp-controller="Home" asp-action="Privacy">Privacy</a>
-        </div>
-    </footer> *@
+    @* Footer commented out *@
 
     <script src="~/lib/jquery/dist/jquery.min.js"></script>
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
