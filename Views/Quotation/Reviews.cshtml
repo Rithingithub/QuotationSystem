@@ -177,8 +177,8 @@
                                                 @foreach (var detail in quotation.QuotationDetails)
                                                 {
                                                     var courseOption = detail.Course?.CourseOptions?.FirstOrDefault(co => co.CourseTypeId == detail.CourseTypeId);
-                                                    var originalFullPrice = courseOption?.FullCoursePrice ?? detail.FullCoursePrice;
-                                                    var originalHalfPrice = courseOption?.HalfCoursePrice ?? detail.HalfCoursePrice;
+                                                    var originalFullPrice = courseOption?.FullCoursePrice ?? 0m; // Use 0 if not found, not detail.FullCoursePrice
+                                                    var originalHalfPrice = courseOption?.HalfCoursePrice ?? 0m; // Use 0 if not found, not detail.HalfCoursePrice
 
                                                     var hasFull = (detail.FullCourseStudentCount ?? 0) > 0;
                                                     var hasHalf = (detail.HalfCourseStudentCount ?? 0) > 0;
@@ -221,13 +221,13 @@
                                                                 @if (hasFull)
                                                                 {
                                                                     <div class="small">
-                                                                        <strong>Full:</strong> QAR <span class="original-price">@originalFullPrice?.ToString("N2")</span>
+                                                                        <strong>Full:</strong> QAR <span class="original-price">@originalFullPrice.ToString("N2")</span>
                                                                     </div>
                                                                 }
                                                                 @if (hasHalf)
                                                                 {
                                                                     <div class="small">
-                                                                        <strong>Half:</strong> QAR <span class="original-price">@originalHalfPrice?.ToString("N2")</span>
+                                                                        <strong>Half:</strong> QAR <span class="original-price">@originalHalfPrice.ToString("N2")</span>
                                                                     </div>
                                                                 }
                                                                 @if (!hasFull && !hasHalf)
@@ -275,7 +275,7 @@
                                                                     <div class="small">
                                                                         <strong>Full:</strong>
                                                                         <span class="discount-percentage full-discount @(fullDiscount > 0 ? "text-success" : "text-muted")">
-                                                                            @((fullDiscount ?? 0).ToString("N1"))%
+                                                                            @((fullDiscount).ToString("N1"))%
                                                                         </span>
                                                                     </div>
                                                                 }
@@ -284,7 +284,7 @@
                                                                     <div class="small">
                                                                         <strong>Half:</strong>
                                                                         <span class="discount-percentage half-discount @(halfDiscount > 0 ? "text-success" : "text-muted")">
-                                                                            @((halfDiscount ?? 0).ToString("N1"))%
+                                                                            @((halfDiscount).ToString("N1"))%
                                                                         </span>
                                                                     </div>
                                                                 }
@@ -812,6 +812,8 @@
                         .text(fullDiscount.toFixed(1) + '%')
                         .removeClass('text-success text-muted')
                         .addClass(fullDiscount > 0 ? 'text-success' : 'text-muted');
+                } else {
+                    row.find('.full-discount').text('0.0%').addClass('text-muted').removeClass('text-success');
                 }
 
                 if (halfPriceInput.length && originalHalfPrice > 0) {
@@ -820,6 +822,8 @@
                         .text(halfDiscount.toFixed(1) + '%')
                         .removeClass('text-success text-muted')
                         .addClass(halfDiscount > 0 ? 'text-success' : 'text-muted');
+                } else {
+                    row.find('.half-discount').text('0.0%').addClass('text-muted').removeClass('text-success');
                 }
 
                 // Update total cost

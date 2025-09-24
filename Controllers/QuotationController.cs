@@ -393,11 +393,26 @@ namespace QuotationSystem.Controllers
                 .Include(q => q.User)
                 .Include(q => q.QuotationDetails)
                     .ThenInclude(qd => qd.Course)
-                        //.ThenInclude(c => c.CourseOptions)
+                        .ThenInclude(c => c.CourseOptions)
+                    .ThenInclude(co => co.CourseType)
                 .Include(q => q.QuotationDetails)
                     .ThenInclude(qd => qd.CourseType)
                 .OrderByDescending(q => q.CreatedAt)
                 .ToList();
+
+            // Log or handle cases where CourseOptions are missing
+            foreach (var quotation in pendingQuotations)
+            {
+                foreach (var detail in quotation.QuotationDetails)
+                {
+                    var courseOption = detail.Course?.CourseOptions?.FirstOrDefault(co => co.CourseTypeId == detail.CourseTypeId);
+                    if (courseOption == null)
+                    {
+                        // Log warning or handle missing CourseOption
+                        System.Diagnostics.Debug.WriteLine($"Missing CourseOption for CourseId {detail.CourseId}, CourseTypeId {detail.CourseTypeId}");
+                    }
+                }
+            }
 
             ViewBag.TotalQuotations = _context.Quotations.Count();
             ViewBag.PendingCount = pendingQuotations.Count;
