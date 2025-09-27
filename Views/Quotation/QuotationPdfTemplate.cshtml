@@ -1,412 +1,458 @@
 ﻿@model QuotationSystem.Models.Quotation
+@{
+    Layout = null;
+    var logoBase64 = ViewData["LogoBase64"] as string;
+    var vehicleImages = ViewData["VehicleImages"] as Dictionary<string, string>;
+}
 
 <!DOCTYPE html>
-<html lang="en">
+<html>
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Quotation - @Model.QuotationId</title>
+    <meta charset="utf-8" />
+    <title>Commercial Proposal - @Model.CompanyName</title>
     <style>
-        body {
-            font-family: Arial, sans-serif;
-            margin: 0;
-            background-color: #ffffff;
+        @@font -face {
+            font-family: 'Room Black';
+            src: url('/fonts/Room-Black.woff2') format('woff2'), url('/fonts/Room-Black.woff') format('woff'), url('/fonts/Room-Black.ttf') format('truetype');
+            font-weight: normal;
+            font-style: normal;
         }
 
-        .quotation-container {
-            background: #f4a460;
-            border: 2px solid #e97318;
+        body {
+            font-family: 'Room Black', sans-serif;
+            margin: 0;
+            padding: 0;
+            font-size: 12px;
+            line-height: 1.5;
+            color: #333;
+            background: #fff;
+            position: relative;
+            min-height: 100vh;
+        }
+
+        .page-container {
             max-width: 800px;
             margin: 0 auto;
+            position: relative;
+            padding: 5px 20px 20px 20px; /* Reduced top padding */
+            min-height: calc(100vh - 180px);
         }
 
+            /* Enhanced Header Design */
+            .page-container::before {
+                content: '';
+                position: absolute;
+                top: 0;
+                right: 0;
+                width: 300px;
+                height: 120px;
+                background: linear-gradient(135deg, #7a2c4e 0%, #a0365c 50%, #f7bf98 100%);
+                clip-path: polygon(30% 0%, 100% 0%, 100% 100%, 0% 85%);
+                z-index: -1;
+            }
+
+            /* Enhanced Footer Design */
+            .page-container::after {
+                content: '';
+                position: absolute;
+                bottom: 0;
+                left: 0;
+                width: 300px;
+                height: 120px;
+                background: linear-gradient(45deg, #f7bf98 0%, #ffb366 50%, #7a2c4e 100%);
+                clip-path: polygon(0% 0%, 70% 15%, 100% 100%, 0% 100%);
+                z-index: -1;
+            }
+
+            /* Additional decorative elements */
+            .page-container::first-line {
+                content: '';
+                position: absolute;
+                top: 20px;
+                left: 0;
+                width: 200px;
+                height: 80px;
+                background: rgba(247, 191, 152, 0.3);
+                clip-path: polygon(0% 100%, 100% 20%, 80% 0%, 0% 60%);
+                z-index: -2;
+            }
+
+        /* Header */
         .header {
-            background: linear-gradient(135deg, #e97318 0%, #f4a460 100%);
-            color: white;
-            padding: 20px;
             display: flex;
-            align-items: center;
             justify-content: space-between;
-        }
-
-        .logo-section {
-            display: flex;
             align-items: center;
+            padding: 10px 0;
+            margin-bottom: 20px;
+            position: relative;
+            z-index: 1;
         }
 
-        .logo {
-            width: 60px;
-            height: 60px;
-            margin-right: 15px;
-            border-radius: 50%;
-            object-fit: cover;
+        .logo-section img {
+            max-width: 220px;
+            height: auto;
         }
 
-        .company-info h1 {
-            margin: 0;
-            font-size: 20px;
-            font-weight: bold;
-        }
-
-        .company-info p {
-            margin: 5px 0 0 0;
-            font-size: 12px;
-        }
-
-        .date-info {
+        .contact-info {
             text-align: right;
-            font-size: 12px;
+            font-size: 11px;
+            line-height: 1.4;
         }
 
-        .quotation-title {
-            background: #e97318;
-            color: white;
+            .contact-info div {
+                margin-bottom: 3px;
+            }
+
+        /* Title */
+        .title-section {
             text-align: center;
-            padding: 10px;
-            font-size: 24px;
-            font-weight: bold;
-            margin: 0;
+            margin: 20px 0;
+            position: relative;
+            z-index: 1;
         }
 
-        .form-section {
-            padding: 20px;
-            background: #fff2e6;
+        .commercial-proposal {
+            font-size: 20px;
+            font-weight: 700;
+            color: #7a2c4e;
+            letter-spacing: 1px;
+            text-transform: uppercase;
         }
 
-        .form-row {
+        /* Quote Details Section */
+        .quote-details {
             display: flex;
-            margin-bottom: 10px;
-            align-items: center;
+            justify-content: space-between;
+            margin: 20px 0;
+            font-size: 11px;
+            position: relative;
+            z-index: 1;
         }
 
-        .form-label {
-            width: 120px;
-            font-weight: bold;
-            color: #333;
-            font-size: 12px;
-        }
-
-        .form-value {
+        .bill-to {
             flex: 1;
-            padding: 5px;
-            border-bottom: 1px solid #ccc;
-            font-size: 12px;
+            padding-right: 20px;
         }
 
-        .courses-table {
+        .quote-info {
+            flex: 1;
+            text-align: right;
+            padding-left: 20px;
+        }
+
+            .quote-info div, .bill-to div {
+                margin-bottom: 5px;
+            }
+
+        .section-title {
+            font-weight: bold;
+            margin-bottom: 5px;
+            font-size: 12px;
+            color: #7a2c4e;
+        }
+
+        /* Table */
+        .course-table {
             width: 100%;
             border-collapse: collapse;
-            margin: 0;
-        }
-
-        .courses-table th {
-            background: #8b4513;
-            color: white;
-            padding: 10px 5px;
-            text-align: center;
-            font-size: 12px;
-            border: 1px solid #654321;
-            font-weight: bold;
-        }
-
-        .courses-table td {
-            padding: 8px 5px;
-            text-align: center;
-            border: 1px solid #ddd;
+            margin-top: 20px;
             font-size: 11px;
-            vertical-align: middle;
+            border: 1px solid #f7bf98;
+            position: relative;
+            z-index: 1;
         }
 
-        .courses-table tbody tr:nth-child(even) {
+            .course-table th {
+                background-color: #fff;
+                color: #7a2c4e;
+                padding: 8px 6px;
+                text-align: center;
+                font-weight: bold;
+                border: 1px solid #f7bf98;
+                font-size: 11px;
+            }
+
+            .course-table td {
+                padding: 8px 6px;
+                text-align: center;
+                border: 1px solid #f7bf98;
+                vertical-align: middle;
+                font-size: 11px;
+            }
+
+        .vehicle-type-cell {
             background-color: #f9f9f9;
-        }
-
-        .courses-table tbody tr:nth-child(odd) {
-            background-color: white;
-        }
-
-        .vehicle-img {
-            width: 80px;
-            height: 70px;
-            object-fit: contain;
-        }
-
-        .course-name {
-            background: #e97318;
-            color: white;
-            padding: 5px;
-            margin: 2px 0;
             font-weight: bold;
-            font-size: 11px;
+            text-align: center;
+            vertical-align: middle;
+            border: 1px solid #f7bf98;
         }
 
-        .course-type-box {
-            background: #8b4513;
-            color: white;
-            padding: 5px;
-            margin: 2px 0;
-            font-size: 11px;
+        .course-type-cell {
+            text-align: center;
             font-weight: bold;
-        }
-
-        .course-description {
-            font-size: 10px;
-            color: #666;
-            margin-top: 2px;
-        }
-
-        .price-highlight {
-            font-weight: bold;
-            color: #8b4513;
-            font-size: 12px;
         }
 
         .price-cell {
             font-weight: bold;
-            color: #8b4513;
-            font-size: 12px;
-        }
-
-        .custom-price-badge {
-            background: #ffc107;
-            color: #000;
-            padding: 2px 6px;
-            border-radius: 3px;
-            font-size: 10px;
-            margin-top: 2px;
-            display: inline-block;
-        }
-
-        .standard-price {
-            font-size: 10px;
-            color: #666;
-            margin-top: 2px;
-        }
-
-        .notes-section {
-            background: #e97318;
-            color: white;
             text-align: center;
-            padding: 10px;
+        }
+
+        .custom-price-indicator {
+            color: #ff6b35;
             font-weight: bold;
-            margin: 0;
-            font-size: 14px;
+            font-size: 9px;
+            display: block;
         }
 
-        .notes-content {
-            background: #fff2e6;
-            padding: 15px;
-            font-size: 12px;
-            line-height: 1.6;
-        }
-
-        .notes-content div {
-            margin-bottom: 5px;
-        }
-
+        /* Footer Note */
         .footer-note {
-            text-align: center;
-            font-size: 11px;
-            margin: 10px 0;
-            font-style: italic;
-        }
-
-        .signature-section {
-            display: flex;
-            justify-content: space-between;
-            margin: 30px 0;
-            padding: 0 20px;
-        }
-
-        .signature-box {
-            text-align: center;
-            border-top: 1px solid #333;
-            padding-top: 5px;
-            width: 150px;
-            font-size: 12px;
-        }
-
-        .thank-you {
-            text-align: center;
-            font-weight: bold;
-            color: #8b4513;
-            font-size: 16px;
-            margin: 20px 0;
-        }
-
-        .checkbox {
-            width: 15px;
-            height: 15px;
-            background: #28a745;
-            color: white;
-            border-radius: 2px;
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
+            margin-top: 30px;
             font-size: 10px;
-            font-weight: bold;
+            text-align: center;
+            line-height: 1.4;
+            color: #555;
+            position: relative;
+            z-index: 1;
         }
 
-        .total-row {
-            background: #8b4513 !important;
-            color: white !important;
-            font-weight: bold;
+        /* Footer Contact Bar */
+        .footer-contact {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: #fff;
+            padding: 8px 20px;
+            text-align: center;
+            font-size: 10px;
+            color: #555;
+            border-top: 1px solid #ddd;
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            z-index: 1000;
         }
 
-        .total-row td {
-            font-size: 12px !important;
-            padding: 10px 5px !important;
+            .footer-contact span {
+                display: flex;
+                align-items: center;
+                gap: 5px;
+            }
+
+            .footer-contact i {
+                font-size: 12px;
+            }
+
+        /* Icons */
+        .icon-phone::before {
+            content: "📞";
+        }
+
+        .icon-email::before {
+            content: "✉️";
+        }
+
+        .icon-globe::before {
+            content: "🌐";
+        }
+
+        /* Print Styles */
+        @@media print {
+            body
+
+        {
+            print-color-adjust: exact;
+            -webkit-print-color-adjust: exact;
+        }
+
+        .page-container {
+            padding: 60px 20px 80px 20px;
+        }
+
+            .page-container::before,
+            .page-container::after {
+                print-color-adjust: exact;
+                -webkit-print-color-adjust: exact;
+            }
+
+        .footer-contact {
+            position: absolute;
+            bottom: 10px;
+        }
+
+        }
+
+        /* Additional geometric accents */
+        .geometric-accent-top {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 150px;
+            height: 60px;
+            background: rgba(247, 191, 152, 0.2);
+            clip-path: polygon(0% 0%, 80% 0%, 60% 100%, 0% 100%);
+            z-index: -2;
+        }
+
+        .geometric-accent-bottom {
+            position: absolute;
+            bottom: 0;
+            right: 0;
+            width: 150px;
+            height: 60px;
+            background: rgba(122, 44, 78, 0.2);
+            clip-path: polygon(40% 0%, 100% 0%, 100% 100%, 20% 100%);
+            z-index: -2;
         }
     </style>
 </head>
 <body>
-    <div class="quotation-container">
+    <div class="page-container">
+        <!-- Additional geometric accents -->
+        <div class="geometric-accent-top"></div>
+
+        <!-- Header -->
         <div class="header">
             <div class="logo-section">
-                @if (!string.IsNullOrEmpty(ViewData["LogoBase64"] as string))
+                @if (!string.IsNullOrEmpty(logoBase64))
                 {
-                    <img src="data:image/png;base64,@ViewData["LogoBase64"]" alt="Logo" class="logo" />
+                    <img src="data:image/png;base64,@logoBase64" alt="Al Rayah Driving School Logo" />
                 }
                 else
                 {
-                    <div class="logo" style="background: #ccc; width: 70px; height: 70px; border-radius: 50%;"></div> <!-- Placeholder if logo is missing -->
+                    <div style="font-size: 16px; font-weight: bold; color: #7a2c4e;">
+                        AL RAYAH DRIVING SCHOOL
+                    </div>
                 }
-                <div class="company-info">
-                    <h1>ALRAYAH DRIVING SCHOOL</h1>
-                    <p>مدرسة الراية لتعليم قيادة السيارات</p>
-                </div>
-            </div>
-            <div class="date-info">
-                <div>Date: @Model.CreatedAt.ToString("dd/MM/yyyy")</div>
-                <div>Quotation: @Model.QuotationId</div>
             </div>
         </div>
 
-        <div class="quotation-title">QUOTATION</div>
+        <!-- Title -->
+        <div class="title-section">
+            <div class="commercial-proposal">COMMERCIAL PROPOSAL</div>
+        </div>
 
-        <div class="form-section">
-            <div class="form-row">
-                <div class="form-label">Quotation For:</div>
-                <div class="form-value">@Model.CompanyName</div>
+        <!-- Quote Details -->
+        <div class="quote-details">
+            <div class="bill-to">
+                <div class="section-title">Bill To</div>
+                <div><strong>@Model.CompanyName</strong></div>
+                <div><strong>@Model.ContactPerson</strong></div>
             </div>
-            <div class="form-row">
-                <div class="form-label">Company Name:</div>
-                <div class="form-value">@Model.CompanyName</div>
-                <div class="form-label" style="margin-left: 20px;">Contact Person:</div>
-                <div class="form-value">@(Model.ContactPerson ?? "N/A")</div>
-            </div>
-            <div class="form-row">
-                <div class="form-label">Contact Number:</div>
-                <div class="form-value">@Model.ContactDetails</div>
-            </div>
-            <div class="form-row">
-                <div class="form-label">Email:</div>
-                <div class="form-value">@Model.Email</div>
+            <div class="quote-info">
+                <div><strong>Quote</strong> RDS-@Model.CreatedAt.Year-@Model.QuotationId.ToString("D2")</div>
+                <div><strong>Quote Date</strong> @Model.CreatedAt.ToString("dd'th' MMM ''yy")</div>
+                <div><strong>Sales Person</strong> @(Model.User?.Name ?? "Sales Team")</div>
             </div>
         </div>
 
-        <table class="courses-table">
+        <!-- Course Table -->
+        <table class="course-table">
             <thead>
                 <tr>
-                    <th style="width: 15%;">License Type</th>
-                    <th style="width: 15%;">Vehicles</th>
-                    <th style="width: 20%;">Course Type</th>
-                    <th style="width: 25%;">Course Price (Per Student)</th>
-                    <th style="width: 12.5%;">Full Course Total</th>
-                    <th style="width: 12.5%;">Half Course Total</th>
+                    <th rowspan="2" style="width: 15%;">License Type</th>
+                    <th rowspan="2" style="width: 15%;">Vehicles</th>
+                    <th rowspan="2" style="width: 15%;">Course Type</th>
+                    <th colspan="2" style="width: 35%;">Course Price</th>
+                    <th rowspan="2" style="width: 10%;">Students</th>
+                    <th rowspan="2" style="width: 10%;">Total</th>
+                </tr>
+                <tr>
+                    <th>Full Course</th>
+                    <th>Half Course</th>
                 </tr>
             </thead>
             <tbody>
-                @foreach (var qd in Model.QuotationDetails)
-                {
-                    var vehicleType = qd.Course.CourseName.ToLower();
-                    var vehicleImage = "";
-
-                    if (vehicleType.Contains("light")) vehicleImage = "light-vehicle.png";
-                    else if (vehicleType.Contains("motorcycle")) vehicleImage = "motorcycle.png";
-                    else if (vehicleType.Contains("bus")) vehicleImage = "bus.png";
-                    else if (vehicleType.Contains("truck")) vehicleImage = "truck.png";
-                    else if (vehicleType.Contains("trailer")) vehicleImage = "trailer.png";
-                    else if (vehicleType.Contains("excavator")) vehicleImage = "excavator.png";
-                    else if (vehicleType.Contains("forklift")) vehicleImage = "forklift.png";
-                    else if (vehicleType.Contains("crane")) vehicleImage = "crane.png";
-                    else if (vehicleType.Contains("shovel")) vehicleImage = "shovel.png";
-                    else vehicleImage = "default-vehicle.png";
-
-                    <tr>
-                        <td>
-                            <div class="course-name">@qd.Course.VehicleType</div>
-                        </td>
-                        <td>
-                            @if ((ViewData["VehicleImages"] as Dictionary<string, string>)?.ContainsKey(vehicleImage) == true)
-                            {
-                                <img src="data:image/png;base64,@((ViewData["VehicleImages"] as Dictionary<string, string>)[vehicleImage])" alt="@qd.Course.VehicleType" class="vehicle-img" />
-                            }
-                            else
-                            {
-                                <div class="vehicle-img" style="background: #ccc; width: 45px; height: 35px;"></div> <!-- Placeholder if image is missing -->
-                            }
-                        </td>
-                        <td>
-                            <div class="course-type-box">
-                                @qd.CourseType.TypeName Course
-                            </div>
-                            <div class="course-description">@qd.Course.CourseName</div>
-                        </td>
-                        <td>
-                            <div class="price-highlight">Full: QR @((qd.FullCoursePrice?.ToString("N0") ?? "0.00"))</div>
-                            <div class="price-highlight">Half: QR @((qd.HalfCoursePrice?.ToString("N0") ?? "0.00"))</div>
-                            @if (qd.IsCustomPrice)
-                            {
-                                <div class="custom-price-badge">Custom Price</div>
-                            }
-                            else
-                            {
-                                <div class="standard-price">Standard Price</div>
-                            }
-                        </td>
-                        <td class="price-cell">QR @qd.FullCourseTotal.ToString("N0")</td>
-                        <td class="price-cell">QR @qd.HalfCourseTotal.ToString("N0")</td>
-                    </tr>
+                @{
+                    var groupedDetails = Model.QuotationDetails
+                    .GroupBy(qd => qd.Course.VehicleType)
+                    .OrderBy(g => g.Key);
+                    decimal grandTotal = 0;
                 }
-                <tr class="total-row">
-                    <td colspan="4">Total</td>
-                    <td class="price-cell">QR @Model.QuotationDetails.Sum(qd => qd.FullCourseTotal).ToString("N0")</td>
-                    <td class="price-cell">QR @Model.QuotationDetails.Sum(qd => qd.HalfCourseTotal).ToString("N0")</td>
-                </tr>
+
+                @foreach (var vehicleGroup in groupedDetails)
+                {
+                    var vehicleDetails = vehicleGroup.OrderBy(qd => qd.CourseType.TypeName).ToList();
+                    bool isFirstRow = true;
+
+                    @foreach (var detail in vehicleDetails)
+                    {
+                        var hasFullCourse = (detail.FullCourseStudentCount ?? 0) > 0;
+                        var hasHalfCourse = (detail.HalfCourseStudentCount ?? 0) > 0;
+                        var detailTotal = ((detail.FullCoursePrice ?? 0) * (detail.FullCourseStudentCount ?? 0)) +
+                        ((detail.HalfCoursePrice ?? 0) * (detail.HalfCourseStudentCount ?? 0));
+                        grandTotal += detailTotal;
+
+                        <tr>
+                            @if (isFirstRow)
+                            {
+                                <td rowspan="@vehicleDetails.Count" class="vehicle-type-cell">
+                                    @vehicleGroup.Key
+                                </td>
+                                isFirstRow = false;
+                            }
+                            <td>@detail.Course.CourseName</td>
+                            <td class="course-type-cell">
+                                @detail.CourseType.TypeName
+                                @if (detail.IsCustomPrice)
+                                {
+                                    <div class="custom-price-indicator">CUSTOM</div>
+                                }
+                            </td>
+                            <td class="price-cell">
+                                @if (detail.FullCoursePrice.HasValue && detail.FullCoursePrice > 0)
+                                {
+                                    <text>QR @((detail.FullCoursePrice ?? 0).ToString("N0"))</text>
+                                }
+                                else
+                                {
+                                    <text>-</text>
+                                }
+                            </td>
+                            <td class="price-cell">
+                                @if (detail.HalfCoursePrice.HasValue && detail.HalfCoursePrice > 0)
+                                {
+                                    <text>QR @((detail.HalfCoursePrice ?? 0).ToString("N0"))</text>
+                                }
+                                else
+                                {
+                                    <text>-</text>
+                                }
+                            </td>
+                            <td>
+                                @((detail.FullCourseStudentCount ?? 0) + (detail.HalfCourseStudentCount ?? 0))
+                            </td>
+                            <td class="price-cell">
+                                @if (detailTotal > 0)
+                                {
+                                    <text>QR @detailTotal.ToString("N0")</text>
+                                }
+                                else
+                                {
+                                    <text>QR 0</text>
+                                }
+                            </td>
+                        </tr>
+                    }
+                }
             </tbody>
         </table>
 
-        <div class="notes-section">
-            SPECIAL NOTES AND INSTRUCTIONS
+        <!-- Footer Note -->
+        <div class="footer-note">
+            Above information is not an invoice and only an estimate of service described above. Payment will<br>
+            be collected in prior to provision of services described in this quote.
         </div>
 
-        <div class="notes-content">
-            <div>• Signal, Theory, Computer Class = 350 QR</div>
-            <div>• Test Fees = 50 QR</div>
-            <div>• Eye test = 50 QR</div>
-            <br>
-            <div style="font-weight: bold;">Above information is not an invoice and only an estimate of services described above.</div>
-            <div>Payment will be collected in prior to provision of services described in this quote.</div>
-            <br>
-            <div style="font-weight: bold;">Please confirm your acceptance of this quote by signing below and return this document.</div>
-        </div>
-
-        <div class="signature-section">
-            <div class="signature-box">
-                <div>Signature</div>
-            </div>
-            <div class="signature-box">
-                <div>Name</div>
-            </div>
-            <div class="signature-box">
-                <div>Date</div>
-            </div>
-        </div>
-
-        <div class="thank-you">
-            Thank you for your Business!
-        </div>
     </div>
+
+    <!-- Footer Contact Bar -->
+    <div class="footer-contact">
+        <span><i class="icon-phone"></i> +974 4499 9949</span>
+        <span><i class="icon-email"></i> info@alrayahdrivingschool.qa</span>
+        <span><i class="icon-globe"></i> www.alrayahdrivingschool.qa</span>
+    </div>
+
 </body>
 </html>

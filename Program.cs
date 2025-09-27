@@ -5,8 +5,6 @@ using QuotationSystem.Models;
 using QuotationSystem.Services;
 using QuotationSystem.Middleware;
 using System.Text;
-using DinkToPdf;
-using DinkToPdf.Contracts;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -14,8 +12,9 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
 
-builder.Services.AddScoped<IConverter, SynchronizedConverter>(provider =>
-    new SynchronizedConverter(new PdfTools()));
+// Remove DinkToPdf service registration since we're using PuppeteerSharp
+// builder.Services.AddScoped<IConverter, SynchronizedConverter>(provider =>
+//     new SynchronizedConverter(new PdfTools()));
 
 // Register JWT Service
 builder.Services.AddScoped<IJwtService, JwtService>();
@@ -47,7 +46,6 @@ builder.Services.AddAuthentication(options =>
         OnChallenge = context =>
         {
             context.HandleResponse();
-
             // If this is an AJAX request, return JSON
             if (context.Request.Headers.ContainsKey("X-Requested-With") &&
                 context.Request.Headers["X-Requested-With"] == "XMLHttpRequest")
@@ -56,7 +54,6 @@ builder.Services.AddAuthentication(options =>
                 context.Response.ContentType = "application/json";
                 return context.Response.WriteAsync("{\"error\":\"Unauthorized\",\"redirectUrl\":\"/Account/Login\"}");
             }
-
             // For regular requests, redirect to login
             context.Response.Redirect("/Account/Login");
             return Task.CompletedTask;
@@ -97,19 +94,16 @@ if (!app.Environment.IsDevelopment())
 
 app.UseHttpsRedirection();
 app.UseStaticFiles();
-
 app.UseRouting();
-
 app.UseCors("AllowAll");
 
 // Use JWT Cookie Middleware before Authentication
 app.UseJwtCookie();
-
 app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapControllerRoute(
     name: "default",
-    pattern: "{controller=Account}/{action=Login}/{id?}"); // Changed default to Login
+    pattern: "{controller=Account}/{action=Login}/{id?}");
 
 app.Run();
